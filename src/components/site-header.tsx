@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { BuildingIcon, DoorIcon, GridIcon, HomeIcon, MenuIcon, SofaIcon, StoreIcon, TreeIcon, UserIcon } from "./icons";
+import { Suspense } from "react";
+import { BuildingIcon, DoorIcon, GridIcon, HomeIcon, MenuIcon, SofaIcon, StoreIcon, TreeIcon } from "./icons";
 import { SearchBar } from "./search-bar";
+import { LoginLink, UserMenu } from "./user-menu";
 
 const CATEGORIES = [
   { value: undefined, label: "Tất cả", Icon: GridIcon },
@@ -35,18 +37,15 @@ export function SiteHeader({ activeType }: { activeType?: string }) {
           <Logo />
           <div className="flex items-center gap-1 sm:gap-2">
             <Link
-              href="/dang-ky?vai-tro=host"
+              href="/register?role=host"
               className="hidden rounded-full px-4 py-3 text-sm font-semibold text-ink transition-colors hover:bg-slate-100 md:block"
             >
               Đăng tin cho thuê
             </Link>
-            <Link
-              href="/dang-nhap"
-              aria-label="Đăng nhập"
-              className="grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-ink transition-colors hover:bg-slate-200"
-            >
-              <UserIcon />
-            </Link>
+                        {/* Session được đọc theo từng request, nên phải bọc Suspense */}
+            <Suspense fallback={<LoginLink />}>
+              <UserMenu />
+            </Suspense>
             <button
               type="button"
               aria-label="Mở menu"

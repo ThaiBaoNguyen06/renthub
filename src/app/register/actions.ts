@@ -23,5 +23,5 @@ export async function registerAction(
     return { errors: { email: ["Email này đã được sử dụng"] } };
   }
 
-  redirect("/dang-nhap?registered=1"); // trang đăng nhập sẽ làm ở bước 4
+  redirect("/login?registered=1");
 }

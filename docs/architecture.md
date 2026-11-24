@@ -242,6 +242,7 @@ Googlebot always receives full HTML (no client-only rendering for public content
 
 - If a title changes, the slug changes and the old URL **301-redirects** (resolved by the id suffix).
 - Filter combinations beyond ward/type (price, bedrooms) use query strings and carry `canonical` to the clean page + `noindex,follow`, preventing thousands of thin duplicate pages.
+- Account and dashboard pages use short English paths (`/register`, `/login`, `/host`, `/agent`, `/admin`, `/account`). They are `noindex`, so their URL language has no SEO effect; only public pages need Vietnamese URLs.
 
 ### 6.3 Metadata
 

@@ -70,7 +70,7 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
             </div>
           </div>
           <Link
-            href="/dang-ky?vai-tro=host"
+            href="/register?role=host"
             className="shrink-0 rounded-full bg-brand px-6 py-3 font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             Đăng tin cho thuê

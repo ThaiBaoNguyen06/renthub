@@ -80,7 +80,7 @@ Start with **one** table so the whole pipeline is clear before it gets big.
 
 **Do**
 1. Add `users` table + `user_role` enum → generate → migrate.
-2. Page `/dang-ky` with a form: name, email, phone, password, role (host or client only).
+2. Page `/register` with a form: name, email, phone, password, role (host or client only).
 3. A Server Action that: validates with zod → lowercases email → hashes password with bcrypt → inserts.
 4. Show Vietnamese errors: invalid fields, email already used.
 
@@ -95,7 +95,7 @@ Start with **one** table so the whole pipeline is clear before it gets big.
 **Do**
 1. next-auth Credentials provider: find user by email, compare with bcrypt, refuse `is_active = false`.
 2. Put `id` and `role` into the JWT and session (type them in `next-auth.d.ts`).
-3. Login page `/dang-nhap`, logout button, show "Xin chào, {name}" in the header.
+3. Login page `/login`, logout button, show "Xin chào, {name}" in the header.
 4. Next 16: `next-auth@4.24.15+` supports Next 16. Read the session inside `<Suspense>` (e.g. the header's user menu), never at the top level of a layout.
 
 **Learn:** how a session cookie works, what is inside a JWT, why the role must come from the server.

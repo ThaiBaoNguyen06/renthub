@@ -8,3 +8,7 @@ export const registerSchema = z.object({
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email("Email không hợp lệ")),
+  password: z.string().min(1, "Vui lòng nhập mật khẩu").max(72),});
