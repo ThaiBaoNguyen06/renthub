@@ -45,6 +45,7 @@ export type MockListing = BaseListing & {
   bathrooms: number;
   street: string; // public location: street only, no house number
   amenities: string[];
+  description: string;
 };
 
 const img = (id: string) => `https://images.unsplash.com/photo-${id}?w=720&q=70&auto=format&fit=crop`;
@@ -95,7 +96,21 @@ export const MOCK_LISTINGS: MockListing[] = BASE_LISTINGS.map((l, i) => ({
   bathrooms: Math.max(1, l.bedrooms - (l.bedrooms > 2 ? 1 : 0)),
   street: STREETS[i % STREETS.length],
   amenities: AMENITIES[l.type],
+  description:
+    `${l.title}, diện tích ${l.areaSqm} m² với ${l.bedrooms} phòng ngủ, nằm trên đường ${STREETS[i % STREETS.length]}. ` +
+    "Nhà sạch sẽ, thoáng mát, gần chợ, siêu thị và trường học; di chuyển thuận tiện vào trung tâm.\n\n" +
+    "Giá thuê chưa bao gồm điện nước. Hợp đồng tối thiểu 6 tháng, đặt cọc 1 tháng. " +
+    "Thông tin đã được môi giới RentHub kiểm tra trực tiếp.",
 }));
+
+export function getMockListing(slug: string) {
+  return MOCK_LISTINGS.find((l) => l.slug === slug);
+}
+
+/** Other listings in the same ward, for "similar listings". */
+export function getSimilarListings(listing: MockListing, limit = 6) {
+  return MOCK_LISTINGS.filter((l) => l.wardSlug === listing.wardSlug && l.slug !== listing.slug).slice(0, limit);
+}
 
 /** Cover image per property type, for the "browse by type" row. */
 export const TYPE_COVERS: Record<PropertyType, string> = {

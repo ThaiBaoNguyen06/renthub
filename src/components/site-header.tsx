@@ -29,11 +29,12 @@ export function Logo() {
   );
 }
 
-export function SiteHeader({ activeType }: { activeType?: string }) {
+/** `compact`: logo + account only (listing pages), without the type tabs and search bar. */
+export function SiteHeader({ activeType, compact = false }: { activeType?: string; compact?: boolean }) {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 pt-4 sm:px-6 lg:px-10">
+        <div className={`mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 pt-4 sm:px-6 lg:px-10 ${compact ? "pb-4" : ""}`}>
           <Logo />
           <div className="flex items-center gap-1 sm:gap-2">
             <Link
@@ -56,6 +57,7 @@ export function SiteHeader({ activeType }: { activeType?: string }) {
           </div>
         </div>
 
+        {!compact && (
         <nav aria-label="Loại nhà" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
           <ul className="no-scrollbar -mb-px mt-2 flex gap-6 overflow-x-auto sm:justify-center sm:gap-8">
             {CATEGORIES.map(({ value, label, Icon }) => {
@@ -77,12 +79,15 @@ export function SiteHeader({ activeType }: { activeType?: string }) {
             })}
           </ul>
         </nav>
+        )}
       </header>
 
       {/* Not sticky: on phones the full form would cover half the screen while scrolling. */}
-      <div className="border-b border-line bg-slate-50 px-4 py-5 sm:px-6">
-        <SearchBar />
-      </div>
+      {!compact && (
+        <div className="border-b border-line bg-slate-50 px-4 py-5 sm:px-6">
+          <SearchBar />
+        </div>
+      )}
     </>
   );
 }

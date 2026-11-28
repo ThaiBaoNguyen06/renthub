@@ -15,8 +15,15 @@ const base = {
 export const SearchIcon = ({ className = "h-5 w-5" }: IconProps) => (
   <svg {...base} className={className}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
 );
-export const HeartIcon = ({ className = "h-6 w-6", filled = false }: IconProps & { filled?: boolean }) => (
-  <svg {...base} className={className} fill={filled ? "currentColor" : "rgba(0,0,0,0.35)"} stroke="white" strokeWidth={2}>
+// `outline`: for white backgrounds (dark outline instead of white-on-photo)
+export const HeartIcon = ({ className = "h-6 w-6", filled = false, outline = false }: IconProps & { filled?: boolean; outline?: boolean }) => (
+  <svg
+    {...base}
+    className={className}
+    fill={filled ? "currentColor" : outline ? "none" : "rgba(0,0,0,0.35)"}
+    stroke={outline ? "currentColor" : "white"}
+    strokeWidth={2}
+  >
     <path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z" />
   </svg>
 );
