@@ -12,3 +12,8 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("Email không hợp lệ")),
   password: z.string().min(1, "Vui lòng nhập mật khẩu").max(72),});
+
+// Admin creates an Agent: same fields as register, minus role (the server sets it).
+export const createAgentSchema = registerSchema.omit({ role: true });
+
+export type CreateAgentInput = z.infer<typeof createAgentSchema>;

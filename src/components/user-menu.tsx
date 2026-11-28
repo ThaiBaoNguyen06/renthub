@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getSession } from "@/lib/auth";
+import { dashboardPath, getSession } from "@/lib/auth";
 import { UserIcon } from "./icons";
 import { LogoutButton } from "./logout-button";
 
@@ -10,6 +10,12 @@ export async function UserMenu() {
   return (
     <div className="flex items-center gap-1">
       <span className="hidden text-sm font-medium sm:inline">Xin chào, {session.user.name}</span>
+      <Link
+        href={dashboardPath(session.user.role)}
+        className="rounded-full px-3 py-2 text-sm font-semibold hover:bg-slate-100"
+      >
+        Bảng điều khiển
+      </Link>
       <LogoutButton />
     </div>
   );

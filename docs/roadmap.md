@@ -58,12 +58,12 @@ gantt
 
 ## Phase 1 — Accounts and access
 
-- [ ] next-auth Credentials + JWT; role in token/session
-- [ ] `getCurrentUser()`, `requireRole()`
-- [ ] Register page (host or client only), login, logout
-- [ ] Proxy (`src/proxy.ts`) redirects for `/host`, `/agent`, `/admin`, `/account`
-- [ ] Admin page: create Agent account
-- [ ] Seed script: one admin, two agents, one host, one client (dev only)
+- [x] next-auth Credentials + JWT; role in token/session
+- [x] `getCurrentUser()`, `requireRole()`
+- [x] Register page (host or client only), login, logout
+- [x] Proxy (`src/proxy.ts`) redirects for `/host`, `/agent`, `/admin`, `/account`
+- [x] Admin page: create Agent account
+- [x] Seed script: one admin, two agents, one host, one client (dev only)
 - [ ] Rate limit login and register
 - [ ] Tests: cannot self-register as agent/admin; wrong role is blocked
 

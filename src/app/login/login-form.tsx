@@ -6,7 +6,11 @@ import { useState } from "react";
 
 export function LoginForm() {
   const router = useRouter();
-  const justRegistered = useSearchParams().get("registered") === "1";
+  const params = useSearchParams();
+  const justRegistered = params.get("registered") === "1";
+  // Only same-site paths: "/host" ok, "//evil.com" or "https://evil.com" not (open redirect)
+  const raw = params.get("callbackUrl") ?? "";
+  const callbackUrl = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -28,7 +32,7 @@ export function LoginForm() {
       setError("Email hoặc mật khẩu không đúng");
       return;
     }
-    router.push("/");
+    router.push(callbackUrl);
     router.refresh(); // render lại server components để header hiện tên bạn
   }
 

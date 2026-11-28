@@ -3,10 +3,11 @@ import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { getServerSession, type NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { connection } from "next/server";                 // ← THÊM
-import { db } from "@/db/client";                        // ← SỬA (không phải @/lib/db)
-import { users } from "@/db/schema";
-import { loginSchema } from "@/validators/auth";         // ← SỬA (bỏ RegisterInput)
+import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
+import { db } from "@/db/client";
+import { userRole, users } from "@/db/schema";
+import { loginSchema } from "@/validators/auth";
 
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 }, // 7 ngày
@@ -59,4 +60,49 @@ export async function getSession() {
   // trừ khi ta báo trước đây là việc phải làm lúc có request.
   await connection();
   return getServerSession(authOptions);
+}
+
+export type Role = (typeof userRole.enumValues)[number];
+export type CurrentUser = { id: string; name: string; email: string; role: Role };
+
+/**
+ * The logged-in user, read fresh from the DB (null if logged out or disabled).
+ * The JWT is only used to know *who* it is; role and is_active come from the DB,
+ * so disabling an account or changing a role takes effect on the next request.
+ */
+export async function getCurrentUser(): Promise<CurrentUser | null> {
+  const session = await getSession();
+  if (!session) return null;
+
+  const [user] = await db
+    .select({ id: users.id, name: users.name, email: users.email, role: users.role, isActive: users.isActive })
+    .from(users)
+    .where(eq(users.id, session.user.id))
+    .limit(1);
+
+  if (!user || !user.isActive) return null;
+  return { id: user.id, name: user.name, email: user.email, role: user.role };
+}
+
+/** Logged-in user or redirect to /login. */
+export async function requireUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  return user;
+}
+
+/**
+ * Logged-in user with one of the given roles. Wrong role → 404, so the page
+ * doesn't even reveal that it exists. This is the real security check:
+ * call it in every protected page AND every Server Action.
+ */
+export async function requireRole(...roles: Role[]): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (!roles.includes(user.role)) notFound();
+  return user;
+}
+
+/** Where each role lands after login / from the header. */
+export function dashboardPath(role: Role): string {
+  return role === "client" ? "/account" : `/${role}`;
 }
