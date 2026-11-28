@@ -28,7 +28,7 @@ export const PRICE_RANGES = [
   { value: "50-", label: "Trên 50 triệu" },
 ];
 
-export type MockListing = {
+type BaseListing = {
   slug: string;
   type: PropertyType;
   wardSlug: string;
@@ -40,9 +40,16 @@ export type MockListing = {
   isNew?: boolean;
 };
 
+export type MockListing = BaseListing & {
+  images: string[]; // first one is the cover
+  bathrooms: number;
+  street: string; // public location: street only, no house number
+  amenities: string[];
+};
+
 const img = (id: string) => `https://images.unsplash.com/photo-${id}?w=720&q=70&auto=format&fit=crop`;
 
-export const MOCK_LISTINGS: MockListing[] = [
+const BASE_LISTINGS: BaseListing[] = [
   { slug: "can-ho-2pn-view-song-tan-hung-a1b2c3", type: "apartment", wardSlug: "tan-hung", title: "Căn hộ 2PN view sông", monthlyPrice: 15_000_000, areaSqm: 75, bedrooms: 2, image: img("1560448204-e02f11c3d0e2"), isNew: true },
   { slug: "studio-full-noi-that-tan-hung-d4e5f6", type: "studio", wardSlug: "tan-hung", title: "Studio full nội thất", monthlyPrice: 7_500_000, areaSqm: 35, bedrooms: 1, image: img("1502672260266-1c1ef2d93688") },
   { slug: "can-ho-3pn-gan-crescent-mall-g7h8i9", type: "apartment", wardSlug: "tan-hung", title: "Căn hộ 3PN gần Crescent Mall", monthlyPrice: 28_000_000, areaSqm: 120, bedrooms: 3, image: img("1522708323590-d24dbb6b0267") },
@@ -64,6 +71,31 @@ export const MOCK_LISTINGS: MockListing[] = [
   { slug: "phong-co-gac-tan-thuan-c1d2e3", type: "room", wardSlug: "tan-thuan", title: "Phòng có gác, giờ giấc tự do", monthlyPrice: 3_500_000, areaSqm: 25, bedrooms: 1, image: img("1617104678098-de229db51175") },
   { slug: "studio-gan-cau-tan-thuan-f4g5h6", type: "studio", wardSlug: "tan-thuan", title: "Studio gần cầu Tân Thuận", monthlyPrice: 6_800_000, areaSqm: 32, bedrooms: 1, image: img("1501183638710-841dd1904471") },
 ];
+
+const STREETS = [
+  "Nguyễn Thị Thập", "Nguyễn Hữu Thọ", "Huỳnh Tấn Phát", "Nguyễn Văn Linh", "Lê Văn Lương",
+  "Tân Mỹ", "Phạm Thái Bường", "Lâm Văn Bền", "Trần Xuân Soạn", "Nguyễn Lương Bằng",
+];
+
+const AMENITIES: Record<PropertyType, string[]> = {
+  apartment: ["Hồ bơi", "Gym", "Bảo vệ 24/7", "Thang máy"],
+  studio: ["Full nội thất", "Máy giặt riêng", "Giờ giấc tự do"],
+  room: ["Wifi", "Gác lửng", "Chỗ để xe"],
+  house: ["Hẻm xe hơi", "Sân thượng", "Gần chợ"],
+  townhouse: ["Mặt tiền", "Kinh doanh được", "Chỗ đậu ô tô"],
+  villa: ["Sân vườn", "Hồ bơi riêng", "Garage"],
+};
+
+// shortcut: extra photos are other listings' covers until real listing_images exist.
+const PHOTO_POOL = BASE_LISTINGS.map((l) => l.image);
+
+export const MOCK_LISTINGS: MockListing[] = BASE_LISTINGS.map((l, i) => ({
+  ...l,
+  images: [l.image, ...[3, 7, 11, 15].map((step) => PHOTO_POOL[(i + step) % PHOTO_POOL.length])],
+  bathrooms: Math.max(1, l.bedrooms - (l.bedrooms > 2 ? 1 : 0)),
+  street: STREETS[i % STREETS.length],
+  amenities: AMENITIES[l.type],
+}));
 
 /** Cover image per property type, for the "browse by type" row. */
 export const TYPE_COVERS: Record<PropertyType, string> = {
