@@ -36,5 +36,12 @@ export const propertyRequestSchema = z.object({
 
 export type PropertyRequestInput = z.infer<typeof propertyRequestSchema>;
 
+/** Agent's reason for "request changes" / "reject". */
+export const reasonSchema = z.object({
+  reason: z.string("Vui lòng nhập lý do").trim().min(5, "Lý do cần ít nhất 5 ký tự").max(1000, "Lý do tối đa 1000 ký tự"),
+});
+
+export const agentNotesSchema = z.object({ agentNotes: optionalText(5000) });
+
 /** Ids from the URL: anything that isn't a uuid is simply "not found". */
 export const requestIdSchema = z.uuid();

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { propertyRequests, propertyRequestStatusHistory, users, wards } from "@/db/schema";
 import {
@@ -27,14 +27,25 @@ function assertHost(actor: Actor) {
   if (actor.role !== "host") throw new ForbiddenError();
 }
 
-/** Load only what the rules need. A Host asking for someone else's request gets "not found". */
-async function loadState(requestId: string, actor: Actor) {
+/**
+ * Load only what the rules need. Someone who may not see the request gets "not found":
+ * a Host sees only their own; an Agent sees unclaimed ones and the ones assigned to them.
+ */
+async function loadState(requestId: string, actor: Actor, action?: RequestAction) {
   const [row] = await db
     .select({ status: propertyRequests.status, hostId: propertyRequests.hostId, assignedAgentId: propertyRequests.assignedAgentId })
     .from(propertyRequests)
     .where(eq(propertyRequests.id, requestId))
     .limit(1);
-  if (!row || (actor.role === "host" && row.hostId !== actor.id)) throw new NotFoundError("Không tìm thấy hồ sơ");
+  const notFound = () => new NotFoundError("Không tìm thấy hồ sơ");
+  if (!row) throw notFound();
+  if (actor.role === "host" && row.hostId !== actor.id) throw notFound();
+  if (actor.role === "agent" && row.assignedAgentId !== null && row.assignedAgentId !== actor.id) {
+    // The agent just saw it in the queue; tell them plainly that someone was faster.
+    if (action === "claim") throw new ConflictError("Hồ sơ đã được môi giới khác nhận");
+    throw notFound();
+  }
+  if (actor.role !== "host" && actor.role !== "agent") throw new ForbiddenError();
   return row;
 }
 
@@ -82,7 +93,7 @@ export async function updateRequest(actor: Actor, requestId: string, input: Prop
 // ---------- Status changes (one path for every transition) ----------
 
 async function transition(actor: Actor, requestId: string, action: RequestAction, reason?: string | null) {
-  const state = await loadState(requestId, actor);
+  const state = await loadState(requestId, actor, action);
   const check = canTransition(state, action, actor, reason);
   if (!check.ok) throw TRANSITION_ERRORS[check.error]();
 
@@ -125,7 +136,105 @@ export function resubmitRequest(actor: Actor, requestId: string) {
   return transition(actor, requestId, "resubmit");
 }
 
-// Phase 3 (agent) will add claim / requestChanges / approve / reject on top of transition().
+// ---------- Agent (Phase 3) ----------
+
+function assertAgent(actor: Actor) {
+  if (actor.role !== "agent") throw new ForbiddenError();
+}
+
+export function claimRequest(actor: Actor, requestId: string) {
+  assertAgent(actor);
+  return transition(actor, requestId, "claim");
+}
+
+export function requestChanges(actor: Actor, requestId: string, reason: string) {
+  assertAgent(actor);
+  return transition(actor, requestId, "request_changes", reason);
+}
+
+export function approveRequest(actor: Actor, requestId: string) {
+  assertAgent(actor);
+  return transition(actor, requestId, "approve");
+}
+
+export function rejectRequest(actor: Actor, requestId: string, reason: string) {
+  assertAgent(actor);
+  return transition(actor, requestId, "reject", reason);
+}
+
+/** Internal notes: only the assigned Agent can write them; never shown to the Host or the public. */
+export async function updateAgentNotes(actor: Actor, requestId: string, notes: string | null) {
+  assertAgent(actor);
+  const updated = await db
+    .update(propertyRequests)
+    .set({ agentNotes: notes })
+    .where(and(eq(propertyRequests.id, requestId), eq(propertyRequests.assignedAgentId, actor.id)))
+    .returning({ id: propertyRequests.id });
+  if (updated.length === 0) throw new NotFoundError("Không tìm thấy hồ sơ");
+}
+
+const summaryColumns = {
+  id: propertyRequests.id,
+  title: propertyRequests.title,
+  status: propertyRequests.status,
+  propertyType: propertyRequests.propertyType,
+  monthlyPrice: propertyRequests.monthlyPrice,
+  wardName: wards.name,
+  submittedAt: propertyRequests.submittedAt,
+};
+
+/** Queue: unclaimed requests, oldest first (first come, first served). */
+export function listQueue(actor: Actor) {
+  assertAgent(actor);
+  return db
+    .select(summaryColumns)
+    .from(propertyRequests)
+    .innerJoin(wards, eq(wards.id, propertyRequests.wardId))
+    .where(and(eq(propertyRequests.status, "pending"), isNull(propertyRequests.assignedAgentId)))
+    .orderBy(asc(propertyRequests.submittedAt));
+}
+
+/** Requests assigned to this Agent, most recently changed first. */
+export function listAssigned(actor: Actor) {
+  assertAgent(actor);
+  return db
+    .select(summaryColumns)
+    .from(propertyRequests)
+    .innerJoin(wards, eq(wards.id, propertyRequests.wardId))
+    .where(eq(propertyRequests.assignedAgentId, actor.id))
+    .orderBy(desc(propertyRequests.updatedAt));
+}
+
+/** Full request for an Agent: unclaimed or assigned to them. Host contact only once they own it. */
+export async function getRequestForAgent(actor: Actor, requestId: string) {
+  assertAgent(actor);
+  const [request] = await db
+    .select({
+      ...detailColumns,
+      agentNotes: propertyRequests.agentNotes,
+      hostName: users.name,
+      hostEmail: users.email,
+      hostPhone: users.phone,
+    })
+    .from(propertyRequests)
+    .innerJoin(wards, eq(wards.id, propertyRequests.wardId))
+    .innerJoin(users, eq(users.id, propertyRequests.hostId))
+    .where(and(
+      eq(propertyRequests.id, requestId),
+      or(isNull(propertyRequests.assignedAgentId), eq(propertyRequests.assignedAgentId, actor.id)),
+    ))
+    .limit(1);
+  if (!request) return null;
+
+  const mine = request.assignedAgentId === actor.id;
+  const { hostName, hostEmail, hostPhone, agentNotes, ...rest } = request;
+  return {
+    ...rest,
+    host: mine ? { name: hostName, email: hostEmail, phone: hostPhone } : null,
+    agentNotes: mine ? agentNotes : null,
+    history: await loadHistory(requestId),
+  };
+}
 
 // ---------- Reads for the Host ----------
 
@@ -150,31 +259,39 @@ export async function listMyRequests(actor: Actor) {
 export async function getMyRequest(actor: Actor, requestId: string) {
   assertHost(actor);
   const [request] = await db
-    .select({
-      id: propertyRequests.id,
-      hostId: propertyRequests.hostId,
-      assignedAgentId: propertyRequests.assignedAgentId,
-      status: propertyRequests.status,
-      propertyType: propertyRequests.propertyType,
-      title: propertyRequests.title,
-      description: propertyRequests.description,
-      addressLine: propertyRequests.addressLine,
-      wardId: propertyRequests.wardId,
-      wardName: wards.name,
-      monthlyPrice: propertyRequests.monthlyPrice,
-      areaSqm: propertyRequests.areaSqm,
-      bedrooms: propertyRequests.bedrooms,
-      bathrooms: propertyRequests.bathrooms,
-      hostNotes: propertyRequests.hostNotes,
-      submittedAt: propertyRequests.submittedAt,
-    })
+    .select(detailColumns)
     .from(propertyRequests)
     .innerJoin(wards, eq(wards.id, propertyRequests.wardId))
     .where(and(eq(propertyRequests.id, requestId), eq(propertyRequests.hostId, actor.id)))
     .limit(1);
   if (!request) return null;
+  return { ...request, history: await loadHistory(requestId) };
+}
 
-  const history = await db
+// ---------- Shared read helpers ----------
+
+// Everything both Host and Agent may see. agent_notes is deliberately not here.
+const detailColumns = {
+  id: propertyRequests.id,
+  hostId: propertyRequests.hostId,
+  assignedAgentId: propertyRequests.assignedAgentId,
+  status: propertyRequests.status,
+  propertyType: propertyRequests.propertyType,
+  title: propertyRequests.title,
+  description: propertyRequests.description,
+  addressLine: propertyRequests.addressLine,
+  wardId: propertyRequests.wardId,
+  wardName: wards.name,
+  monthlyPrice: propertyRequests.monthlyPrice,
+  areaSqm: propertyRequests.areaSqm,
+  bedrooms: propertyRequests.bedrooms,
+  bathrooms: propertyRequests.bathrooms,
+  hostNotes: propertyRequests.hostNotes,
+  submittedAt: propertyRequests.submittedAt,
+};
+
+function loadHistory(requestId: string) {
+  return db
     .select({
       id: propertyRequestStatusHistory.id,
       fromStatus: propertyRequestStatusHistory.fromStatus,
@@ -187,8 +304,6 @@ export async function getMyRequest(actor: Actor, requestId: string) {
     .innerJoin(users, eq(users.id, propertyRequestStatusHistory.actorId))
     .where(eq(propertyRequestStatusHistory.requestId, requestId))
     .orderBy(asc(propertyRequestStatusHistory.createdAt));
-
-  return { ...request, history };
 }
 
 export function listWards() {

@@ -81,12 +81,12 @@ gantt
 
 ## Phase 3 — Agent: review workflow
 
-- [ ] Queue page: `pending` requests
-- [ ] Claim with conditional update; conflict message if already claimed
-- [ ] My requests: request changes (reason required), approve, reject (reason required)
-- [ ] Host resubmit → back to `accepted` with the same Agent
-- [ ] Internal agent notes
-- [ ] Tests: two agents claim at once → exactly one wins; non-assigned agent cannot review
+- [x] Queue page: `pending` requests
+- [x] Claim with conditional update; conflict message if already claimed
+- [x] My requests: request changes (reason required), approve, reject (reason required)
+- [x] Host resubmit → back to `accepted` with the same Agent
+- [x] Internal agent notes
+- [ ] Tests: two agents claim at once → exactly one wins; non-assigned agent cannot review (verified by a manual HTTP script incl. 8 concurrent claims; automate later)
 
 **Done when:** spec flow "submit → request changes → resubmit → approve" works.
 

@@ -19,7 +19,7 @@ export type RequestFormState = {
   values?: Record<string, string>; // what the user typed, so the form keeps it after an error
 };
 
-export type ButtonState = { message?: string };
+type ButtonState = { message?: string };
 
 function formValues(formData: FormData) {
   const values: Record<string, string> = {};
