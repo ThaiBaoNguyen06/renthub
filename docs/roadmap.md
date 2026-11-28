@@ -49,8 +49,8 @@ gantt
 - [x] `src/db/client.ts` (postgres + drizzle, `prepare: false`)
 - [x] Switch to versioned migrations: `db:generate` → `drizzle/`, `db:migrate`
 - [x] Apply first migrations to dev DB; RLS enabled on all 8 tables, security advisor clean (only the expected "RLS without policy" info)
-- [ ] Folder skeleton per `architecture.md` §4; `lib/errors.ts`
-- [ ] Vitest set up with one passing test
+- [ ] Folder skeleton per `architecture.md` §4; `lib/errors.ts` (errors.ts done)
+- [x] Vitest set up with one passing test
 - [ ] GitHub Actions: lint, typecheck, test, build
 - [ ] Root layout: `lang="vi"`, base metadata, Vietnamese font subset
 
@@ -71,11 +71,11 @@ gantt
 
 ## Phase 2 — Host: property requests
 
-- [ ] Domain: request transition table + `canTransition()` with unit tests
-- [ ] Service: create, update (only `pending`/`needs_changes`), cancel (`pending`/`accepted`/`needs_changes`), resubmit
-- [ ] History row written in the same transaction for every change
-- [ ] Pages: my requests list, create form, detail with status + latest reason, edit, cancel
-- [ ] Tests: host A cannot read/edit host B's request; edit blocked in wrong status
+- [x] Domain: request transition table + `canTransition()` with unit tests
+- [x] Service: create, update (only `pending`/`needs_changes`), cancel (`pending`/`accepted`/`needs_changes`), resubmit
+- [x] History row written in the same transaction for every change
+- [x] Pages: my requests list, create form, detail with status + latest reason, edit, cancel
+- [ ] Tests: host A cannot read/edit host B's request; edit blocked in wrong status (verified by a manual HTTP script; automate with service tests or Playwright)
 
 **Done when:** a Host can submit, edit and cancel, and history is recorded.
 
