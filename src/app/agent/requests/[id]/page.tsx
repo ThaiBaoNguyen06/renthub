@@ -7,7 +7,9 @@ import { ReasonBanner, RequestFacts, RequestHistory } from "@/components/request
 import { RequestStatusBadge } from "@/components/request-status-badge";
 import { canTransition } from "@/domain/property-request";
 import { requireRole } from "@/lib/auth";
+import { findListingIdForRequest } from "@/services/listing-service";
 import { getRequestForAgent } from "@/services/property-request-service";
+import { createListingAction } from "../../listings/actions";
 import { requestIdSchema } from "@/validators/property-request";
 import {
   approveRequestAction,
@@ -42,6 +44,7 @@ async function AgentRequest({ params }: { params: Promise<{ id: string }> }) {
     review: canTransition(request, "approve", agent).ok, // same rule for changes / reject (plus a reason)
   };
   const mine = request.assignedAgentId === agent.id;
+  const listingId = request.status === "approved" && mine ? await findListingIdForRequest(agent, request.id) : null;
 
   return (
     <div className="mt-4">
@@ -89,9 +92,21 @@ async function AgentRequest({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {request.status === "approved" && mine && (
-        <p className="mt-6 max-w-2xl rounded bg-green-50 p-4 text-sm text-green-800">
-          Hồ sơ đã duyệt. Bước tiếp theo: tạo tin đăng (sắp có).
-        </p>
+        <div className="mt-6 flex max-w-2xl flex-wrap items-center gap-4 rounded bg-green-50 p-4 text-sm text-green-800">
+          {listingId ? (
+            <>
+              <p>Hồ sơ đã có tin đăng.</p>
+              <Link href={`/agent/listings/${listingId}`} className="rounded border border-green-300 bg-white px-4 py-2 font-medium hover:bg-green-100">
+                Xem tin đăng
+              </Link>
+            </>
+          ) : (
+            <>
+              <p>Hồ sơ đã duyệt. Tạo tin đăng nháp từ thông tin này (địa chỉ và ghi chú không được sao chép).</p>
+              <ActionButton action={createListingAction.bind(null, request.id)} label="Tạo tin đăng" variant="primary" />
+            </>
+          )}
+        </div>
       )}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">

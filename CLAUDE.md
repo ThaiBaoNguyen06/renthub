@@ -23,7 +23,7 @@ The project is being **rebuilt from scratch**. The old code is still in git (com
 - PostgreSQL on **Supabase** + Drizzle ORM (`src/db/schema.ts`), connected with the `postgres` driver
   - Supabase is used as the Postgres database only; auth stays with next-auth.
   - When using the Supabase transaction pooler (port 6543), create the client with `prepare: false`.
-  - Photo storage: Supabase Storage (to be confirmed when building listings).
+  - Photo storage: Supabase Storage, public bucket `listing-images` (migration 0006). Only `src/lib/storage.ts` talks to Storage, using the server-only secret key; the browser uploads straight to a signed URL.
 - Auth: next-auth v4 + bcryptjs
 - Input validation: zod
 
@@ -41,7 +41,7 @@ npm run db:push      # local experiments only — never on a shared/prod DB
 
 Schema changes: edit `docs/database.md` → `schema.ts` → `db:generate` → review the SQL → apply. Migrations are committed and never edited after being applied. The dev Supabase project is also reachable through the Supabase MCP (`.mcp.json`); when applying a migration through MCP, also insert its sha256 hash into `drizzle.__drizzle_migrations` so `db:migrate` stays in sync.
 
-Environment variables live in `.env` (never committed): `DATABASE_URL` (Supabase connection string), `NEXTAUTH_SECRET`, `NEXTAUTH_URL`.
+Environment variables live in `.env` (never committed): `DATABASE_URL` (Supabase connection string), `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `NEXT_PUBLIC_SUPABASE_URL` (project URL, safe to expose), `SUPABASE_SECRET_KEY` (server only).
 
 ## Roles
 

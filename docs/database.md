@@ -155,9 +155,11 @@ Publishing requires: `title`, `monthly_price`, `ward_id` filled, and at least on
 |---|---|---|
 | `id` | uuid PK | |
 | `listing_id` | uuid not null → `listings.id`, **ON DELETE CASCADE** | |
-| `storage_path` | text not null | Path in the Supabase Storage bucket |
+| `storage_path` | text not null | Path in the Supabase Storage bucket `listing-images`: `<listing_id>/<uuid>.<jpg\|png\|webp>`, chosen by the server |
 | `sort_order` | smallint not null, default 0 | First image is the cover |
 | `created_at` | timestamptz not null | |
+
+**Photo storage:** Supabase Storage bucket `listing-images` (migration `0006`): public read, max 5 MB per file, JPEG/PNG/WebP only, no `storage.objects` policies. The server creates a signed upload URL per file, the browser PUTs the compressed file, then the server checks the file exists before inserting the row. Max 15 photos per listing (checked in the service).
 
 Index: `(listing_id, sort_order)`.
 

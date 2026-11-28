@@ -24,6 +24,12 @@ async function AgentDashboard() {
   const [queue, mine] = await Promise.all([listQueue(agent), listAssigned(agent)]);
 
   return (
+    <>
+    <div className="mt-4">
+      <Link href="/agent/listings" className="inline-block rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">
+        Tin đăng của tôi →
+      </Link>
+    </div>
     <div className="mt-6 grid gap-10 lg:grid-cols-2">
       <section>
         <h2 className="text-lg font-semibold">Hàng chờ ({queue.length})</h2>
@@ -69,6 +75,7 @@ async function AgentDashboard() {
         )}
       </section>
     </div>
+    </>
   );
 }
 

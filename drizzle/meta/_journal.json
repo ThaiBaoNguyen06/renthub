@@ -43,6 +43,13 @@
       "when": 1795197757321,
       "tag": "0005_clear_shinko_yamashiro",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795877520980,
+      "tag": "0006_listing_images_bucket",
+      "breakpoints": true
     }
   ]
 }

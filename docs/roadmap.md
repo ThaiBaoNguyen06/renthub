@@ -92,12 +92,12 @@ gantt
 
 ## Phase 4 — Listings
 
-- [ ] Supabase Storage bucket + signed upload flow; type/size limits
-- [ ] Create draft listing from `approved` request (prefill, no private address/notes)
-- [ ] Edit listing; manage photos (order, cover, delete)
-- [ ] Publish (required fields + ≥ 1 photo), archive, archived → draft
-- [ ] Slug generation + uniqueness
-- [ ] Tests: one listing per request; cannot publish without photo; only assigned agent manages
+- [x] Supabase Storage bucket + signed upload flow; type/size limits (real upload still to be tested once `SUPABASE_SECRET_KEY` is set)
+- [x] Create draft listing from `approved` request (prefill, no private address/notes)
+- [x] Edit listing; manage photos (order, cover, delete)
+- [x] Publish (required fields + ≥ 1 photo), archive, archived → draft
+- [x] Slug generation + uniqueness
+- [x] Tests: one listing per request; cannot publish without photo; only assigned agent manages
 
 **Done when:** an Agent can publish a listing with photos.
 

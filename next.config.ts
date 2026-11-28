@@ -7,8 +7,12 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   images: {
-    // Sample photos for the mock homepage; real photos will come from Supabase Storage.
-    remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
+    remotePatterns: [
+      // Sample photos for the mock homepage
+      { protocol: "https", hostname: "images.unsplash.com" },
+      // Listing photos in Supabase Storage (public bucket)
+      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
+    ],
   },
   partialPrefetching: true,
   turbopack: {

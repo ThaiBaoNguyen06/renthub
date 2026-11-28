@@ -27,3 +27,15 @@ export const REQUEST_STATUS_STYLE: Record<RequestStatus, string> = {
   rejected: "bg-red-50 text-red-700",
   cancelled: "bg-slate-100 text-slate-500",
 };
+
+export const LISTING_STATUS_LABEL = {
+  draft: "Nháp",
+  published: "Đang đăng",
+  archived: "Đã gỡ",
+} as const;
+
+export const LISTING_STATUS_STYLE = {
+  draft: "bg-slate-100 text-slate-700",
+  published: "bg-green-50 text-green-700",
+  archived: "bg-amber-50 text-amber-800",
+} as const;
