@@ -2,13 +2,15 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { DEFAULT_LOCALE, getMessages, type Locale } from "@/lib/i18n/messages";
 import { HeartIcon } from "./icons";
 import { useSaved } from "./saved-provider";
 
 /** `overlay`: on top of a photo (transparent until saved). `plain`: on a white background. */
-export function SaveButton({ listingId, title, variant = "overlay" }: {
-  listingId: string; title: string; variant?: "overlay" | "plain";
+export function SaveButton({ listingId, title, variant = "overlay", locale = DEFAULT_LOCALE }: {
+  listingId: string; title: string; variant?: "overlay" | "plain"; locale?: Locale;
 }) {
+  const label = getMessages(locale).save;
   const { isSaved, toggle } = useSaved();
   const router = useRouter();
   const pathname = usePathname();
@@ -32,8 +34,8 @@ export function SaveButton({ listingId, title, variant = "overlay" }: {
         return;
       }
       if (result.reason === "login") router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
-      else if (result.reason === "role") setNotice("Chỉ tài khoản người thuê mới lưu được tin");
-      else setNotice(result.message ?? "Không lưu được, vui lòng thử lại");
+      else if (result.reason === "role") setNotice(label.clientsOnly);
+      else setNotice(result.message ?? label.failed);
     });
   }
 
@@ -45,7 +47,7 @@ export function SaveButton({ listingId, title, variant = "overlay" }: {
         onClick={onClick}
         disabled={pending}
         aria-pressed={saved}
-        aria-label={saved ? `Bỏ lưu ${title}` : `Lưu ${title}`}
+        aria-label={saved ? label.unsave(title) : label.save(title)}
         className={`grid h-11 w-11 place-items-center rounded-full transition-transform active:scale-90 ${saved ? "text-rose-500" : idle}`}
       >
         <HeartIcon filled={saved} outline={variant === "plain"} className={`h-6 w-6 ${variant === "overlay" ? "drop-shadow" : ""}`} />

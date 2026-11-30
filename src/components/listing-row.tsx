@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DEFAULT_LOCALE, getMessages, type Locale } from "@/lib/i18n/messages";
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
 /** A titled horizontal carousel. Children are the cards. */
-export function ListingRow({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
+export function ListingRow({ title, href, locale = DEFAULT_LOCALE, children }: {
+  title: string; href: string; locale?: Locale; children: React.ReactNode;
+}) {
+  const t = getMessages(locale).row;
   const scroller = useRef<HTMLDivElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -42,10 +46,10 @@ export function ListingRow({ title, href, children }: { title: string; href: str
           </Link>
         </h2>
         <div className="hidden gap-2 sm:flex">
-          <NavButton label={`Xem tin trước – ${title}`} disabled={!canPrev} onClick={() => scrollBy(-1)}>
+          <NavButton label={t.prev(title)} disabled={!canPrev} onClick={() => scrollBy(-1)}>
             <ChevronLeftIcon />
           </NavButton>
-          <NavButton label={`Xem tin tiếp – ${title}`} disabled={!canNext} onClick={() => scrollBy(1)}>
+          <NavButton label={t.next(title)} disabled={!canNext} onClick={() => scrollBy(1)}>
             <ChevronRightIcon />
           </NavButton>
         </div>

@@ -100,5 +100,6 @@ docs/             # spec and design docs
 - API routes only parse the request and call a service; business logic and permission checks live in `services/`.
 - Validate every input with zod before touching the DB.
 - User-facing UI text and error messages: **Vietnamese**. Code, table and column names, docs: **English**.
+  - Public pages also have English (spec §1 "Language"): their text lives in `src/lib/i18n/messages.ts` (vi + en). Read the visitor's language with `getLocale()` / `<WithLocale>` from `src/lib/i18n/server.tsx` (cookie `lang`, request-time: inside `<Suspense>`) and pass `locale` down as a prop. Dashboards stay Vietnamese only.
 - Explain things to the project owner in **Vietnamese**.
 - Never commit or push without asking first.

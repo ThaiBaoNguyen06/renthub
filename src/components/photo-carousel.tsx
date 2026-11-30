@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
+import { DEFAULT_LOCALE, getMessages, type Locale } from "@/lib/i18n/messages";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
 type Props = {
@@ -11,11 +12,13 @@ type Props = {
   /** Show ‹ › buttons (desktop preview). Swiping always works on touch screens. */
   arrows?: boolean;
   priority?: boolean;
+  locale?: Locale;
   className?: string; // size / aspect / rounding of the frame
 };
 
 /** A row of photos you can flip through with arrows or a swipe. */
-export function PhotoCarousel({ images, alt, sizes, arrows = false, priority = false, className = "" }: Props) {
+export function PhotoCarousel({ images, alt, sizes, arrows = false, priority = false, locale = DEFAULT_LOCALE, className = "" }: Props) {
+  const t = getMessages(locale).photos;
   const [index, setIndex] = useState(0);
   // Mount only photos that are about to be seen, so cards don't download every photo up front.
   const [loadedUpTo, setLoadedUpTo] = useState(arrows ? 1 : 0);
@@ -49,7 +52,7 @@ export function PhotoCarousel({ images, alt, sizes, arrows = false, priority = f
             {i <= loadedUpTo && (
               <Image
                 src={src}
-                alt={i === 0 ? alt : `${alt} – ảnh ${i + 1}`}
+                alt={i === 0 ? alt : t.nth(alt, i + 1)}
                 fill
                 priority={priority && i === 0}
                 sizes={sizes}
@@ -69,8 +72,8 @@ export function PhotoCarousel({ images, alt, sizes, arrows = false, priority = f
         </div>
       )}
 
-      {arrows && index > 0 && <Arrow side="left" label="Ảnh trước" onClick={() => go(index - 1)} />}
-      {arrows && index < last && <Arrow side="right" label="Ảnh tiếp" onClick={() => go(index + 1)} />}
+      {arrows && index > 0 && <Arrow side="left" label={t.prev} onClick={() => go(index - 1)} />}
+      {arrows && index < last && <Arrow side="right" label={t.next} onClick={() => go(index + 1)} />}
     </div>
   );
 }
