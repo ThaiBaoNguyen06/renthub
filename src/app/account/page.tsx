@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { requireUser } from "@/lib/auth";
 
@@ -18,6 +19,13 @@ export default function AccountPage() {
 async function AccountDetails() {
   const user = await requireUser();
   return (
+    <>
+    {user.role === "client" && (
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Link href="/account/saved" className="rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">Tin đã lưu →</Link>
+        <Link href="/account/enquiries" className="rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">Yêu cầu liên hệ của tôi →</Link>
+      </div>
+    )}
     <dl className="mt-4 grid max-w-md grid-cols-[8rem_1fr] gap-y-2 text-sm">
       <dt className="text-ink-muted">Họ tên</dt>
       <dd>{user.name}</dd>
@@ -26,5 +34,6 @@ async function AccountDetails() {
       <dt className="text-ink-muted">Vai trò</dt>
       <dd>{ROLE_LABEL[user.role]}</dd>
     </dl>
+    </>
   );
 }

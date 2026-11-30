@@ -48,7 +48,7 @@ export function ListingCard({ listing, priority = false }: { listing: PublicList
         </Link>
 
         <div className="absolute right-1.5 top-1.5">
-          <SaveButton title={listing.title} />
+          <SaveButton listingId={listing.id} title={listing.title} />
         </div>
       </article>
     </ListingHoverPreview>

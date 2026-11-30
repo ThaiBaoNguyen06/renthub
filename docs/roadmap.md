@@ -119,11 +119,11 @@ gantt
 
 ## Phase 6 — Clients and enquiries
 
-- [ ] Save / unsave listing; saved list page
-- [ ] Enquiry form (login required, rate-limited) on published listings only
-- [ ] Client: my enquiries
-- [ ] Agent: enquiries inbox for own listings; `new → contacted → closed`
-- [ ] Tests: client sees only own enquiries; agent only enquiries on own listings
+- [x] Save / unsave listing; saved list page
+- [x] Enquiry form (login required, rate-limited) on published listings only
+- [x] Client: my enquiries
+- [x] Agent: enquiries inbox for own listings; `new → contacted → closed`
+- [x] Tests: client sees only own enquiries; agent only enquiries on own listings
 
 **Done when:** the full spec §6 flow works manually.
 

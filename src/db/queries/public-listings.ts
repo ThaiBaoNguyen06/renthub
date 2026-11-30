@@ -39,7 +39,8 @@ const baseColumns = {
   publishedAt: listings.publishedAt,
   isNew: sql<boolean>`${listings.publishedAt} > now() - interval '7 days'`,
 };
-const cardColumns = { ...baseColumns, photoPaths };
+/** Columns for a listing card; also used by the saved-listings page (uncached, per user). */
+export const cardColumns = { ...baseColumns, photoPaths };
 
 type CardRow = { photoPaths: string[] } & Omit<PublicListingCard, "images">;
 
@@ -60,7 +61,7 @@ export type PublicListingCard = {
   images: string[];
 };
 
-function toCard({ photoPaths, ...row }: CardRow): PublicListingCard {
+export function toCard({ photoPaths, ...row }: CardRow): PublicListingCard {
   return { ...row, images: photoPaths.map(listingImageUrl) };
 }
 

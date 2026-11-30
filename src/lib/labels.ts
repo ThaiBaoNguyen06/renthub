@@ -39,3 +39,15 @@ export const LISTING_STATUS_STYLE = {
   published: "bg-green-50 text-green-700",
   archived: "bg-amber-50 text-amber-800",
 } as const;
+
+export const ENQUIRY_STATUS_LABEL = {
+  new: "Mới",
+  contacted: "Đã liên hệ",
+  closed: "Đã đóng",
+} as const;
+
+export const ENQUIRY_STATUS_STYLE = {
+  new: "bg-blue-50 text-blue-700",
+  contacted: "bg-green-50 text-green-700",
+  closed: "bg-slate-100 text-slate-500",
+} as const;

@@ -6,6 +6,7 @@ import { RequestStatusBadge } from "@/components/request-status-badge";
 import { requireRole } from "@/lib/auth";
 import { formatDate, formatPriceVnd } from "@/lib/format";
 import { PROPERTY_TYPE_LABEL } from "@/lib/labels";
+import { countAgentEnquiries } from "@/services/enquiry-service";
 import { listAssigned, listQueue } from "@/services/property-request-service";
 import { claimRequestAction } from "./requests/actions";
 
@@ -21,13 +22,18 @@ export default function AgentPage() {
 
 async function AgentDashboard() {
   const agent = await requireRole("agent");
-  const [queue, mine] = await Promise.all([listQueue(agent), listAssigned(agent)]);
+  const [queue, mine, enquiryCounts] = await Promise.all([listQueue(agent), listAssigned(agent), countAgentEnquiries(agent)]);
 
   return (
     <>
-    <div className="mt-4">
+    <div className="mt-4 flex flex-wrap gap-3">
       <Link href="/agent/listings" className="inline-block rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">
         Tin đăng của tôi →
+      </Link>
+      <Link href="/agent/enquiries" className="inline-flex items-center gap-2 rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">
+        Yêu cầu liên hệ
+        {enquiryCounts.new > 0 && <span className="rounded-full bg-brand px-2 text-xs font-semibold text-white">{enquiryCounts.new} mới</span>}
+        →
       </Link>
     </div>
     <div className="mt-6 grid gap-10 lg:grid-cols-2">

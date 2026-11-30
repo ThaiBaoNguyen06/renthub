@@ -171,13 +171,15 @@ Index: `(listing_id, sort_order)`.
 | `listing_id` | uuid not null → `listings.id` | Must be `published` when created |
 | `client_id` | uuid not null → `users.id` | Set by the server from the session |
 | `message` | text not null | |
-| `contact_phone` | varchar(20) | Defaults to the client's phone |
+| `contact_phone` | varchar(20) | Required by the form (pre-filled from the client's profile phone) |
 | `status` | `enquiry_status` not null, default `new` | |
 | `created_at`, `updated_at` | timestamptz not null | |
 
 Indexes: `(listing_id, status)`, `(client_id)`.
 
 The Agent handling an enquiry is found through `listing → property_request.assigned_agent_id`.
+
+Rules in `src/domain/enquiry.ts`: transitions `new → contacted → closed` only; one open (`new`/`contacted`) enquiry per client and listing; at most 5 enquiries per client per hour. Each client's submissions are serialised with `pg_advisory_xact_lock`, so double submits cannot create duplicates. (Per-IP limiting is left for later: enquiries already require a logged-in client.)
 
 ### `saved_listings`
 

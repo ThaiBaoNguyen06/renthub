@@ -15,6 +15,7 @@ import { formatPriceVnd } from "@/lib/format";
 import { PROPERTY_TYPE_LABEL } from "@/lib/labels";
 import type { PropertyType } from "@/lib/search-params";
 import { breadcrumbLd, listingLd, listingPath, truncate } from "@/lib/seo";
+import { EnquiryBox, LoginPrompt } from "./enquiry-box";
 
 // Listing detail (architecture §6.1, §6.5):
 //   published → 200, indexable · old slug → 301 to the current one
@@ -118,7 +119,7 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
               </p>
             </div>
             <div className="-mr-2 -mt-2 shrink-0">
-              <SaveButton title={listing.title} variant="plain" />
+              <SaveButton listingId={listing.id} title={listing.title} variant="plain" />
             </div>
           </div>
 
@@ -141,17 +142,10 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
             </section>
           )}
 
-          {/* Enquiries need login (spec §5); the form itself comes in Phase 6. */}
-          <div className="mt-8 rounded-2xl border border-line p-5 shadow-pill">
-            <p className="font-semibold">Quan tâm căn này?</p>
-            <p className="mt-1 text-sm text-ink-muted">Gửi yêu cầu, môi giới RentHub sẽ liên hệ lại để hẹn xem nhà.</p>
-            <Link
-              href={`/login?callbackUrl=${encodeURIComponent(listingPath(listing.slug))}`}
-              className="mt-4 block rounded-full bg-brand py-3 text-center font-semibold text-white transition-colors hover:bg-brand-hover"
-            >
-              Liên hệ môi giới
-            </Link>
-          </div>
+          {/* Per-visitor part (session): streams in; guests and the first paint see the login prompt. */}
+          <Suspense fallback={<LoginPrompt slug={listing.slug} />}>
+            <EnquiryBox listingId={listing.id} slug={listing.slug} />
+          </Suspense>
         </div>
       </div>
 
