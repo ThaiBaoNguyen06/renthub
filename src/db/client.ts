@@ -6,7 +6,7 @@ import * as schema from "./schema";
 const globalForDb = globalThis as unknown as {sql?: ReturnType<typeof postgres>};
 const sql = globalForDb.sql ?? postgres(process.env.DATABASE_URL!, {
   prepare: false, // required by the Supabase transaction pooler (port 6543)
-  max: 5, // per process: build workers and serverless instances each open their own pool
+  max: 20, // per process. Vercel builds use 1 worker for ~40 pages; with 5 the prerender ran out of connections and "use cache" timed out
   idle_timeout: 20,
 });
 
