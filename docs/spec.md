@@ -22,6 +22,12 @@ A rental platform for District 7 that lets Hosts submit property details to Agen
 - Only Host or Client accounts can self-register. Agent accounts are provisioned separately.
 - **Out of MVP scope:** sales, payments, e-contracts, live chat, and advanced maps.
 
+### Language (added 2026-12-01, confirmed by the project owner)
+
+- Vietnamese is the default. Visitors can switch to English from the header menu (☰); the choice is remembered in a cookie.
+- English covers the public pages: header, menu, footer, home, search, listing detail (including the enquiry box), login, register and the 404 page.
+- Stays Vietnamese: Host / Agent / Admin / Client dashboards, server validation messages, listing content written by agents, and SEO metadata (titles, descriptions, structured data).
+
 ## 2. Two independent objects
 
 - **Property Request:** the submission a Host sends for Agent review.

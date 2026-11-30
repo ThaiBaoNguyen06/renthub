@@ -49,8 +49,8 @@ gantt
 - [x] `src/db/client.ts` (postgres + drizzle, `prepare: false`)
 - [x] Switch to versioned migrations: `db:generate` → `drizzle/`, `db:migrate`
 - [x] Apply first migrations to dev DB; RLS enabled on all 8 tables, security advisor clean (only the expected "RLS without policy" info)
-- [ ] Folder skeleton per `architecture.md` §4; `lib/errors.ts`
-- [ ] Vitest set up with one passing test
+- [ ] Folder skeleton per `architecture.md` §4; `lib/errors.ts` (errors.ts done)
+- [x] Vitest set up with one passing test
 - [ ] GitHub Actions: lint, typecheck, test, build
 - [ ] Root layout: `lang="vi"`, base metadata, Vietnamese font subset
 
@@ -58,12 +58,12 @@ gantt
 
 ## Phase 1 — Accounts and access
 
-- [ ] next-auth Credentials + JWT; role in token/session
-- [ ] `getCurrentUser()`, `requireRole()`
-- [ ] Register page (host or client only), login, logout
-- [ ] Middleware redirects for `/host`, `/agent`, `/admin`, `/account`
-- [ ] Admin page: create Agent account
-- [ ] Seed script: one admin, two agents, one host, one client (dev only)
+- [x] next-auth Credentials + JWT; role in token/session
+- [x] `getCurrentUser()`, `requireRole()`
+- [x] Register page (host or client only), login, logout
+- [x] Proxy (`src/proxy.ts`) redirects for `/host`, `/agent`, `/admin`, `/account`
+- [x] Admin page: create Agent account
+- [x] Seed script: one admin, two agents, one host, one client (dev only)
 - [ ] Rate limit login and register
 - [ ] Tests: cannot self-register as agent/admin; wrong role is blocked
 
@@ -71,59 +71,59 @@ gantt
 
 ## Phase 2 — Host: property requests
 
-- [ ] Domain: request transition table + `canTransition()` with unit tests
-- [ ] Service: create, update (only `pending`/`needs_changes`), cancel (`pending`/`accepted`/`needs_changes`), resubmit
-- [ ] History row written in the same transaction for every change
-- [ ] Pages: my requests list, create form, detail with status + latest reason, edit, cancel
-- [ ] Tests: host A cannot read/edit host B's request; edit blocked in wrong status
+- [x] Domain: request transition table + `canTransition()` with unit tests
+- [x] Service: create, update (only `pending`/`needs_changes`), cancel (`pending`/`accepted`/`needs_changes`), resubmit
+- [x] History row written in the same transaction for every change
+- [x] Pages: my requests list, create form, detail with status + latest reason, edit, cancel
+- [ ] Tests: host A cannot read/edit host B's request; edit blocked in wrong status (verified by a manual HTTP script; automate with service tests or Playwright)
 
 **Done when:** a Host can submit, edit and cancel, and history is recorded.
 
 ## Phase 3 — Agent: review workflow
 
-- [ ] Queue page: `pending` requests
-- [ ] Claim with conditional update; conflict message if already claimed
-- [ ] My requests: request changes (reason required), approve, reject (reason required)
-- [ ] Host resubmit → back to `accepted` with the same Agent
-- [ ] Internal agent notes
-- [ ] Tests: two agents claim at once → exactly one wins; non-assigned agent cannot review
+- [x] Queue page: `pending` requests
+- [x] Claim with conditional update; conflict message if already claimed
+- [x] My requests: request changes (reason required), approve, reject (reason required)
+- [x] Host resubmit → back to `accepted` with the same Agent
+- [x] Internal agent notes
+- [ ] Tests: two agents claim at once → exactly one wins; non-assigned agent cannot review (verified by a manual HTTP script incl. 8 concurrent claims; automate later)
 
 **Done when:** spec flow "submit → request changes → resubmit → approve" works.
 
 ## Phase 4 — Listings
 
-- [ ] Supabase Storage bucket + signed upload flow; type/size limits
-- [ ] Create draft listing from `approved` request (prefill, no private address/notes)
-- [ ] Edit listing; manage photos (order, cover, delete)
-- [ ] Publish (required fields + ≥ 1 photo), archive, archived → draft
-- [ ] Slug generation + uniqueness
-- [ ] Tests: one listing per request; cannot publish without photo; only assigned agent manages
+- [x] Supabase Storage bucket + signed upload flow; type/size limits (real upload still to be tested once `SUPABASE_SECRET_KEY` is set)
+- [x] Create draft listing from `approved` request (prefill, no private address/notes)
+- [x] Edit listing; manage photos (order, cover, delete)
+- [x] Publish (required fields + ≥ 1 photo), archive, archived → draft
+- [x] Slug generation + uniqueness
+- [x] Tests: one listing per request; cannot publish without photo; only assigned agent manages
 
 **Done when:** an Agent can publish a listing with photos.
 
 ## Phase 5 — Public marketplace and SEO
 
 - [ ] Design system pass (use `/ui-ux-pro-max` for palette/typography; mobile first)
-- [ ] Home page: hero search, latest listings, ward links
-- [ ] Search `/thue-nha-quan-7` with filters (ward, type, price, bedrooms), pagination
-- [ ] Ward pages `/thue-nha-quan-7/[ward]`
-- [ ] Listing detail `/nha-cho-thue/[slug]`: gallery, facts, description, enquiry CTA, similar listings
-- [ ] `generateMetadata`, canonical, Open Graph on every public page
-- [ ] JSON-LD: `RealEstateListing`, `BreadcrumbList`, `ItemList`, `Organization`
-- [ ] Archived → 410 page; old slug → 301
-- [ ] `sitemap.ts`, `robots.ts`, `noindex` on private and filtered pages
-- [ ] ISR + `revalidatePath` on publish/archive/edit
+- [x] Home page: hero search, latest listings, ward links
+- [x] Search `/thue-nha-quan-7` with filters (ward, type, price, bedrooms), pagination
+- [x] Ward pages `/thue-nha-quan-7/[ward]`
+- [x] Listing detail `/nha-cho-thue/[slug]`: gallery, facts, description, enquiry CTA, similar listings
+- [x] `generateMetadata`, canonical, Open Graph on every public page
+- [x] JSON-LD: `RealEstateListing`, `BreadcrumbList`, `ItemList`, `Organization`
+- [x] Archived → "đã gỡ" page (noindex, see architecture §6.5); old slug → 301
+- [x] `sitemap.ts`, `robots.ts`, `noindex` on private and filtered pages
+- [x] `use cache` + cache tags; `updateTag` on publish/archive/reopen
 - [ ] Lighthouse ≥ 90 for Performance, SEO, Accessibility on listing detail (mobile)
 
 **Done when:** a guest finds a published listing via search and Rich Results Test passes.
 
 ## Phase 6 — Clients and enquiries
 
-- [ ] Save / unsave listing; saved list page
-- [ ] Enquiry form (login required, rate-limited) on published listings only
-- [ ] Client: my enquiries
-- [ ] Agent: enquiries inbox for own listings; `new → contacted → closed`
-- [ ] Tests: client sees only own enquiries; agent only enquiries on own listings
+- [x] Save / unsave listing; saved list page
+- [x] Enquiry form (login required, rate-limited) on published listings only
+- [x] Client: my enquiries
+- [x] Agent: enquiries inbox for own listings; `new → contacted → closed`
+- [x] Tests: client sees only own enquiries; agent only enquiries on own listings
 
 **Done when:** the full spec §6 flow works manually.
 
