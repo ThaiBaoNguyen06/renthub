@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { BuildingIcon, DoorIcon, GridIcon, HomeIcon, MenuIcon, SofaIcon, StoreIcon, TreeIcon } from "./icons";
+import type { SearchFilters } from "@/lib/search-params";
 import { SearchBar } from "./search-bar";
 import { LoginLink, UserMenu } from "./user-menu";
 
@@ -29,8 +30,13 @@ export function Logo() {
   );
 }
 
-/** `compact`: logo + account only (listing pages), without the type tabs and search bar. */
-export function SiteHeader({ activeType, compact = false }: { activeType?: string; compact?: boolean }) {
+/**
+ * `compact`: logo + account only (listing pages), without the type tabs and search bar.
+ * `search`: current filters, so the search bar shows what the visitor picked.
+ */
+export function SiteHeader({ activeType, compact = false, search }: {
+  activeType?: string; compact?: boolean; search?: Partial<SearchFilters>;
+}) {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
@@ -43,7 +49,7 @@ export function SiteHeader({ activeType, compact = false }: { activeType?: strin
             >
               Đăng tin cho thuê
             </Link>
-                        {/* Session được đọc theo từng request, nên phải bọc Suspense */}
+            {/* The session is read per request, so it sits inside Suspense */}
             <Suspense fallback={<LoginLink />}>
               <UserMenu />
             </Suspense>
@@ -85,7 +91,7 @@ export function SiteHeader({ activeType, compact = false }: { activeType?: strin
       {/* Not sticky: on phones the full form would cover half the screen while scrolling. */}
       {!compact && (
         <div className="border-b border-line bg-slate-50 px-4 py-5 sm:px-6">
-          <SearchBar />
+          <SearchBar current={search} />
         </div>
       )}
     </>

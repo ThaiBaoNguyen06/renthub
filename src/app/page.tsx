@@ -1,22 +1,14 @@
-import { asc } from "drizzle-orm";
-import { cacheLife } from "next/cache";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { db } from "@/db/client";
-import { wards } from "@/db/schema";
+import { latestByWard } from "@/db/queries/public-listings";
 import { ShieldCheckIcon } from "@/components/icons";
 import { ListingCard } from "@/components/listing-card";
 import { ListingRow, RowItem } from "@/components/listing-row";
-import { Logo, SiteHeader } from "@/components/site-header";
-import { MOCK_LISTINGS, PROPERTY_TYPES, TYPE_COVERS, WARDS } from "@/lib/mock-listings";
-
-// Wards rarely change, so the query result is cached for days.
-async function getWards() {
-  "use cache";
-  cacheLife("days");
-  return db.select().from(wards).orderBy(asc(wards.sortOrder));
-}
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { PROPERTY_TYPES, searchHref, type PropertyType } from "@/lib/search-params";
+import { TYPE_COVERS } from "@/lib/type-covers";
 
 // Next 16: searchParams is a Promise, and reading it is request-time work,
 // so every component that awaits it sits inside <Suspense> (see HomePage).
@@ -24,7 +16,7 @@ type SearchParams = PageProps<"/">["searchParams"];
 
 async function getActiveType(searchParams: SearchParams) {
   const { loai } = await searchParams;
-  return PROPERTY_TYPES.some((t) => t.value === loai) ? (loai as string) : undefined;
+  return PROPERTY_TYPES.find((t) => t.value === loai)?.value as PropertyType | undefined;
 }
 
 export default function HomePage({ searchParams }: PageProps<"/">) {
@@ -78,7 +70,7 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
         </section>
       </main>
 
-      <Footer />
+      <SiteFooter />
     </>
   );
 }
@@ -89,20 +81,17 @@ async function Header({ searchParams }: { searchParams: SearchParams }) {
 
 async function ListingRows({ searchParams }: { searchParams: SearchParams }) {
   const activeType = await getActiveType(searchParams);
-  // shortcut: mock listings until real published listings exist (build-guide step 11).
-  const listings = activeType ? MOCK_LISTINGS.filter((l) => l.type === activeType) : MOCK_LISTINGS;
-  const rows = WARDS.map((ward) => ({ ward, items: listings.filter((l) => l.wardSlug === ward.slug) })).filter(
-    (r) => r.items.length > 0,
-  );
+  // Cached query (tag "listings"): refreshed as soon as an agent publishes or archives a listing.
+  const rows = await latestByWard(activeType);
 
   if (rows.length === 0) {
     return <p className="py-16 text-center text-ink-muted">Hiện chưa có tin đăng thuộc loại này. Vui lòng quay lại sau.</p>;
   }
 
   return rows.map(({ ward, items }, rowIndex) => (
-    <ListingRow key={ward.slug} title={`Cho thuê tại ${ward.name}`} href={`/thue-nha-quan-7/${ward.slug}`}>
+    <ListingRow key={ward.slug} title={`Cho thuê tại ${ward.name}`} href={searchHref({ wardSlug: ward.slug, type: activeType })}>
       {items.map((listing, i) => (
-        <RowItem key={listing.slug}>
+        <RowItem key={listing.id}>
           {/* Above-the-fold images load first (LCP). */}
           <ListingCard listing={listing} priority={rowIndex === 0 && i < 4} />
         </RowItem>
@@ -121,36 +110,5 @@ function ListingsSkeleton() {
         ))}
       </div>
     </div>
-  );
-}
-
-// Cached: ward links come from the database; the year is computed inside the cache scope.
-async function Footer() {
-  "use cache";
-  cacheLife("days");
-  const wardList = await getWards();
-
-  return (
-    <footer className="border-t border-line bg-slate-50">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:justify-between lg:px-10">
-        <div className="space-y-2">
-          <Logo />
-          <p className="max-w-sm text-sm text-ink-muted">Nền tảng cho thuê nhà khu Quận 7, TP. Hồ Chí Minh.</p>
-        </div>
-        <nav aria-label="Khu vực" className="text-sm">
-          <p className="mb-2 font-semibold">Khu vực</p>
-          <ul className="grid grid-cols-2 gap-x-8 gap-y-2 text-ink-muted">
-            {wardList.map((w) => (
-              <li key={w.id}>
-                <Link href={`/thue-nha-quan-7/${w.slug}`} className="hover:text-ink hover:underline">
-                  Phường {w.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
-      <p className="border-t border-line py-4 text-center text-xs text-ink-muted">© {new Date().getFullYear()} RentHub</p>
-    </footer>
   );
 }

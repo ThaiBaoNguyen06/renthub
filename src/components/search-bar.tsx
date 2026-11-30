@@ -1,9 +1,12 @@
-import { PRICE_RANGES, PROPERTY_TYPES, WARDS } from "@/lib/mock-listings";
+import { getWards } from "@/db/queries/public-listings";
+import { PRICE_RANGES, PROPERTY_TYPES, type SearchFilters } from "@/lib/search-params";
 import { SearchIcon } from "./icons";
 
 // Plain GET form: works without JavaScript and produces a shareable URL.
-// The results page (/thue-nha-quan-7) is built in build-guide step 11.
-export function SearchBar() {
+// /thue-nha-quan-7 reads ?phuong=&loai=&gia= (see src/lib/search-params.ts).
+// Wards come from a cached query, so this stays cheap on every page.
+export async function SearchBar({ current }: { current?: Partial<SearchFilters> }) {
+  const wards = await getWards();
   return (
     <form
       action="/thue-nha-quan-7"
@@ -11,19 +14,19 @@ export function SearchBar() {
       role="search"
       className="mx-auto flex w-full max-w-3xl flex-col gap-1 rounded-3xl border border-line bg-white p-2 shadow-pill sm:flex-row sm:items-center sm:gap-0 sm:rounded-full"
     >
-      <Field label="Khu vực" name="phuong" placeholder="Tất cả phường">
-        {WARDS.map((w) => (
+      <Field label="Khu vực" name="phuong" placeholder="Tất cả phường" value={current?.wardSlug}>
+        {wards.map((w) => (
           <option key={w.slug} value={w.slug}>{w.name}</option>
         ))}
       </Field>
       <Divider />
-      <Field label="Loại nhà" name="loai" placeholder="Mọi loại nhà">
+      <Field label="Loại nhà" name="loai" placeholder="Mọi loại nhà" value={current?.type}>
         {PROPERTY_TYPES.map((t) => (
           <option key={t.value} value={t.value}>{t.label}</option>
         ))}
       </Field>
       <Divider />
-      <Field label="Giá thuê / tháng" name="gia" placeholder="Mọi mức giá">
+      <Field label="Giá thuê / tháng" name="gia" placeholder="Mọi mức giá" value={current?.priceRange}>
         {PRICE_RANGES.map((p) => (
           <option key={p.value} value={p.value}>{p.label}</option>
         ))}
@@ -39,7 +42,9 @@ export function SearchBar() {
   );
 }
 
-function Field({ label, name, placeholder, children }: { label: string; name: string; placeholder: string; children: React.ReactNode }) {
+function Field({ label, name, placeholder, value, children }: {
+  label: string; name: string; placeholder: string; value?: string; children: React.ReactNode;
+}) {
   const id = `search-${name}`;
   return (
     <div className="flex-1 rounded-full px-5 py-2 transition-colors focus-within:bg-slate-100 hover:bg-slate-50">
@@ -49,7 +54,7 @@ function Field({ label, name, placeholder, children }: { label: string; name: st
       <select
         id={id}
         name={name}
-        defaultValue=""
+        defaultValue={value ?? ""}
         className="w-full cursor-pointer appearance-none bg-transparent text-sm text-ink-muted outline-none"
       >
         <option value="">{placeholder}</option>

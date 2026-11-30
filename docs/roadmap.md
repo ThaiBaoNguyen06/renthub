@@ -104,15 +104,15 @@ gantt
 ## Phase 5 — Public marketplace and SEO
 
 - [ ] Design system pass (use `/ui-ux-pro-max` for palette/typography; mobile first)
-- [ ] Home page: hero search, latest listings, ward links
-- [ ] Search `/thue-nha-quan-7` with filters (ward, type, price, bedrooms), pagination
-- [ ] Ward pages `/thue-nha-quan-7/[ward]`
-- [ ] Listing detail `/nha-cho-thue/[slug]`: gallery, facts, description, enquiry CTA, similar listings
-- [ ] `generateMetadata`, canonical, Open Graph on every public page
-- [ ] JSON-LD: `RealEstateListing`, `BreadcrumbList`, `ItemList`, `Organization`
-- [ ] Archived → 410 page; old slug → 301
-- [ ] `sitemap.ts`, `robots.ts`, `noindex` on private and filtered pages
-- [ ] `use cache` + cache tags; `updateTag` on publish/archive/edit
+- [x] Home page: hero search, latest listings, ward links
+- [x] Search `/thue-nha-quan-7` with filters (ward, type, price, bedrooms), pagination
+- [x] Ward pages `/thue-nha-quan-7/[ward]`
+- [x] Listing detail `/nha-cho-thue/[slug]`: gallery, facts, description, enquiry CTA, similar listings
+- [x] `generateMetadata`, canonical, Open Graph on every public page
+- [x] JSON-LD: `RealEstateListing`, `BreadcrumbList`, `ItemList`, `Organization`
+- [x] Archived → "đã gỡ" page (noindex, see architecture §6.5); old slug → 301
+- [x] `sitemap.ts`, `robots.ts`, `noindex` on private and filtered pages
+- [x] `use cache` + cache tags; `updateTag` on publish/archive/reopen
 - [ ] Lighthouse ≥ 90 for Performance, SEO, Accessibility on listing detail (mobile)
 
 **Done when:** a guest finds a published listing via search and Rich Results Test passes.

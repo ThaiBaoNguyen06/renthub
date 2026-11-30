@@ -219,7 +219,7 @@ Goal: every published listing and every ward page can rank on Google for searche
 |---|---|---|
 | Home `/` | Static shell; listing data via `"use cache"` + `cacheTag('listings')`, `cacheLife('hours')` | `updateTag('listings')` on publish/archive |
 | Search `/thue-nha-quan-7` | Static shell + filtered results streamed in `<Suspense>` (reads `searchParams`) | — |
-| Ward page `/thue-nha-quan-7/[ward]` | `generateStaticParams` (4 wards) + cached data, tag `ward:{slug}` | On publish/archive |
+| Ward page `/thue-nha-quan-7/[ward]` | `generateStaticParams` (4 wards) + cached data, tag `listings` | On publish/archive |
 | Listing detail `/nha-cho-thue/[slug]` | `generateStaticParams` for published listings + cached data, tag `listing:{id}`; unlisted slugs render on demand and are then cached (ISR with Cache Components) | On edit/publish/archive |
 | Dashboards, login, account | Session read inside `<Suspense>` (`"use cache: private"` for the current user), `noindex` | — |
 
@@ -268,8 +268,10 @@ Validated with Google's Rich Results Test before launch.
 | Listing status | HTTP response | In sitemap |
 |---|---|---|
 | `published` | 200, indexable | Yes, with `lastModified = updated_at` |
-| `archived` | **410 Gone** page with links to similar listings | No |
-| `draft` / unknown | 404 | No |
+| `archived` | "Tin đã gỡ" page, `noindex`, with similar listings (status 200: a streamed App Router page cannot set 410) | No |
+| `draft` / unknown | 404 page, `noindex` | No |
+
+Note: the detail page streams inside `<Suspense>`, so `notFound()` and `permanentRedirect()` cannot change the HTTP status after the shell is sent. Next sends `noindex` for not-found and an instant `meta refresh` for the redirect, which search engines treat as a permanent redirect. Search-form redirects (`?phuong=` → `/thue-nha-quan-7/[ward]`) happen in `proxy.ts` and are real 308s.
 
 ### 6.6 Crawl and discovery
 
@@ -313,7 +315,7 @@ Large files never pass through Vercel functions (body size limits, cost).
 
 ### Cache invalidation
 
-Any service call that changes public data (publish, archive, edit published listing) calls `updateTag` for: `listing:{id}`, `ward:{slug}`, `listings` (home, district page, sitemap).
+Any action that changes public data calls `updateTag` for `listings` (home, search, ward pages, similar, sitemap) and `listing:{id}`. Only status changes (publish / archive / reopen) qualify: edits and photo changes are allowed on drafts only, which are never public. Tag names live in `src/lib/cache-tags.ts`.
 
 ## 8. Error handling and observability
 

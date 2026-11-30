@@ -1,6 +1,7 @@
 import Link from "next/link";
+import type { PublicListingCard } from "@/db/queries/public-listings";
 import { formatPriceVnd } from "@/lib/format";
-import { PROPERTY_TYPES, WARDS, type MockListing } from "@/lib/mock-listings";
+import { PROPERTY_TYPE_LABEL } from "@/lib/labels";
 import { AreaIcon, BedIcon } from "./icons";
 import { ListingHoverPreview } from "./listing-hover-preview";
 import { PhotoCarousel } from "./photo-carousel";
@@ -8,18 +9,17 @@ import { SaveButton } from "./save-button";
 
 const CARD_SIZES = "(min-width: 1280px) 18vw, (min-width: 1024px) 23vw, (min-width: 640px) 45vw, 72vw";
 
-export function ListingCard({ listing, priority = false }: { listing: MockListing; priority?: boolean }) {
-  const ward = WARDS.find((w) => w.slug === listing.wardSlug)?.name;
-  const type = PROPERTY_TYPES.find((t) => t.value === listing.type)?.label;
+export function ListingCard({ listing, priority = false }: { listing: PublicListingCard; priority?: boolean }) {
+  const type = PROPERTY_TYPE_LABEL[listing.type];
   const href = `/nha-cho-thue/${listing.slug}`;
-  const alt = `${listing.title} tại ${ward}`;
+  const alt = `${listing.title} tại ${listing.wardName}`;
 
   return (
     <ListingHoverPreview
       href={href}
       images={listing.images}
       alt={alt}
-      heading={`${type} tại ${ward}`}
+      heading={`${type} tại ${listing.wardName}`}
       info={<PreviewInfo listing={listing} />}
     >
       <article className="relative">
@@ -35,12 +35,12 @@ export function ListingCard({ listing, priority = false }: { listing: MockListin
 
         <Link href={href} className="mt-3 block space-y-0.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
           <h3 className="truncate text-[15px] font-semibold text-ink">
-            {type} tại {ward}
+            {type} tại {listing.wardName}
           </h3>
           <p className="truncate text-sm text-ink-muted">{listing.title}</p>
-          <p className="flex items-center gap-3 text-sm text-ink-muted">
-            <span className="flex items-center gap-1"><BedIcon /> {listing.bedrooms} PN</span>
-            <span className="flex items-center gap-1"><AreaIcon /> {listing.areaSqm} m²</span>
+          <p className="flex min-h-5 items-center gap-3 text-sm text-ink-muted">
+            {listing.bedrooms != null && <span className="flex items-center gap-1"><BedIcon /> {listing.bedrooms} PN</span>}
+            {listing.areaSqm != null && <span className="flex items-center gap-1"><AreaIcon /> {listing.areaSqm} m²</span>}
           </p>
           <p className="pt-1 text-[15px] text-ink">
             <span className="font-semibold">{formatPriceVnd(listing.monthlyPrice)}</span> / tháng
@@ -56,13 +56,18 @@ export function ListingCard({ listing, priority = false }: { listing: MockListin
 }
 
 /** Basic info only. The full details are on the listing page. */
-function PreviewInfo({ listing }: { listing: MockListing }) {
+function PreviewInfo({ listing }: { listing: PublicListingCard }) {
+  const facts = [
+    listing.bedrooms != null && `${listing.bedrooms} phòng ngủ`,
+    listing.bathrooms != null && `${listing.bathrooms} phòng tắm`,
+    listing.areaSqm != null && `${listing.areaSqm} m²`,
+    listing.street && `Đường ${listing.street}`,
+  ].filter(Boolean);
+
   return (
     <>
       <p className="text-ink">{listing.title}</p>
-      <p className="mt-0.5">
-        {listing.bedrooms} phòng ngủ · {listing.bathrooms} phòng tắm · {listing.areaSqm} m² · Đường {listing.street}
-      </p>
+      {facts.length > 0 && <p className="mt-0.5">{facts.join(" · ")}</p>}
       <p className="mt-2 flex items-center justify-between">
         <span className="text-ink"><span className="text-base font-semibold">{formatPriceVnd(listing.monthlyPrice)}</span> / tháng</span>
         <span className="font-medium text-brand">Xem chi tiết →</span>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
+import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 // Be Vietnam Pro has a "vietnamese" subset, so accented letters render in the same font.
@@ -11,6 +12,7 @@ const beVietnam = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL), // canonical and og:image URLs become absolute
   title: {
     default: "RentHub – Thuê nhà Quận 7, TP.HCM",
     template: "%s | RentHub",

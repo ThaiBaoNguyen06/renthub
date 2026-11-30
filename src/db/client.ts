@@ -4,7 +4,11 @@ import {drizzle} from "drizzle-orm/postgres-js";
 import * as schema from "./schema";
 
 const globalForDb = globalThis as unknown as {sql?: ReturnType<typeof postgres>};
-const sql = globalForDb.sql ?? postgres(process.env.DATABASE_URL!, {prepare: false,});
+const sql = globalForDb.sql ?? postgres(process.env.DATABASE_URL!, {
+  prepare: false, // required by the Supabase transaction pooler (port 6543)
+  max: 5, // per process: build workers and serverless instances each open their own pool
+  idle_timeout: 20,
+});
 
 if (process.env.NODE_ENV !== "production") globalForDb.sql = sql;
 

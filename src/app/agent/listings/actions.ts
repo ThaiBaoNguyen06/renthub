@@ -1,10 +1,11 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ListingAction } from "@/domain/listing";
 import { requireRole } from "@/lib/auth";
+import { TAGS } from "@/lib/cache-tags";
 import { toUserMessage } from "@/lib/errors";
 import {
   changeListingStatus,
@@ -75,6 +76,11 @@ export async function changeListingStatusAction(listingId: string, action: Listi
   } catch (e) {
     return { message: toUserMessage(e) };
   }
+  // Publish / archive / reopen change what the public sees: home, search, ward pages,
+  // similar listings, sitemap ("listings") and this listing's own page. Edits and photo
+  // changes only happen on drafts, which are never public, so they need no invalidation.
+  updateTag(TAGS.listings);
+  updateTag(TAGS.listing(listingId));
   refresh();
   return {};
 }
