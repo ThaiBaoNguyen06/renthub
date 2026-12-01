@@ -9,7 +9,8 @@ import { registerUser } from "@/services/user-service";
 
 export type RegisterState = {
   errors?: Partial<Record<string, string[]>>;
-  message?: string;
+  // A code, not a sentence: the form picks the text in the visitor's language.
+  code?: "RATE_LIMITED" | "EMAIL_TAKEN";
 };
 
 export async function registerAction(
@@ -23,12 +24,12 @@ export async function registerAction(
 
   // Throttle mass sign-ups from one address (architecture §5). Counted only for valid forms.
   if (!(await hit(LIMITS.registerIp, clientIp((await headers()).get("x-forwarded-for"))))) {
-    return { message: "Bạn đã đăng ký quá nhiều lần. Vui lòng thử lại sau một giờ." };
+    return { code: "RATE_LIMITED" };
   }
 
   const result = await registerUser(parsed.data);
   if (!result.ok) {
-    return { errors: { email: ["Email này đã được sử dụng"] } };
+    return { code: "EMAIL_TAKEN" };
   }
 
   redirect("/login?registered=1");

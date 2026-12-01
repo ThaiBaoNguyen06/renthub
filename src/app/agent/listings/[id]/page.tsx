@@ -44,6 +44,11 @@ async function AgentListing({ params }: { params: Promise<{ id: string }> }) {
     bedrooms: listing.bedrooms?.toString() ?? "",
     bathrooms: listing.bathrooms?.toString() ?? "",
     description: listing.description ?? "",
+    depositMonths: listing.depositMonths?.toString() ?? "",
+    minLeaseMonths: listing.minLeaseMonths?.toString() ?? "",
+    furnishing: listing.furnishing ?? "",
+    availableFrom: listing.availableFrom ?? "",
+    amenities: listing.amenities.join(","),
   };
 
   return (

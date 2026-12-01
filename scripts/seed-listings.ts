@@ -1,13 +1,14 @@
 // Dev only: published demo listings with real photos in Supabase Storage.
 // Each one goes through the real lifecycle: request (approved by agent1, with history) → listing → photos → published.
-// Run: npm run db:seed-listings   (after npm run db:seed). Re-running does nothing once demo data exists.
+// Run: npm run db:seed-listings   (after npm run db:seed). Re-running only refreshes the sample rental terms.
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { listingImages, listings, propertyRequests, propertyRequestStatusHistory, users, wards } from "../src/db/schema";
+import type { Amenity, RentalTerms } from "../src/domain/listing-features";
 import { listingSlug } from "../src/lib/slug";
 
 if (process.env.NODE_ENV === "production") throw new Error("Demo seeding is not allowed in production");
@@ -36,6 +37,39 @@ const DEMO: {
   { ward: "tan-thuan", type: "studio", title: "Studio gần cầu Tân Thuận, giờ giấc tự do", price: 6_800_000, area: 32, beds: 1, baths: 1, street: "Trần Xuân Soạn", daysAgo: 6, photos: ["1501183638710-841dd1904471", "1586023492125-27b2c045efd7"] },
 ];
 
+// Sample rental terms + amenities (spec §4, 2026-12-02) for a few demo listings, matched by title.
+// The other demo listings keep none, so the detail page also shows how it looks without them.
+const TERMS: Record<string, Partial<Omit<RentalTerms, "amenities">> & { amenities: Amenity[] }> = {
+  "Căn hộ 2PN view sông Sài Gòn": {
+    depositMonths: 2, minLeaseMonths: 12, furnishing: "full", availableFrom: "2026-12-15",
+    amenities: ["wifi", "air_conditioning", "washing_machine", "fridge", "kitchen", "water_heater", "balcony", "elevator", "parking", "security"],
+  },
+  "Studio full nội thất gần Lotte Mart": {
+    depositMonths: 1, minLeaseMonths: 6, furnishing: "full", availableFrom: null,
+    amenities: ["wifi", "air_conditioning", "fridge", "kitchen", "water_heater", "elevator", "security"],
+  },
+  "Nhà riêng có sân thượng hẻm xe hơi": {
+    depositMonths: 2, minLeaseMonths: 12, furnishing: "basic", availableFrom: "2027-01-01",
+    amenities: ["kitchen", "water_heater", "balcony", "parking", "pets_allowed"],
+  },
+  "Phòng riêng gần Đại học Tôn Đức Thắng": {
+    depositMonths: 1, minLeaseMonths: 3, furnishing: "none", availableFrom: null,
+    amenities: ["wifi", "water_heater", "parking"],
+  },
+};
+
+/** Idempotent: sets the sample terms on the demo listings, whether just created or seeded earlier. */
+async function applyTerms(db: ReturnType<typeof drizzle>) {
+  const demoRequests = db.select({ id: propertyRequests.id }).from(propertyRequests)
+    .where(eq(propertyRequests.hostNotes, MARKER));
+  for (const [title, terms] of Object.entries(TERMS)) {
+    const updated = await db.update(listings).set(terms)
+      .where(and(eq(listings.title, title), inArray(listings.propertyRequestId, demoRequests)))
+      .returning({ id: listings.id });
+    console.log(`${updated.length ? "✓" : "–"} terms: ${title}`);
+  }
+}
+
 const description = (d: (typeof DEMO)[number]) =>
   `${d.title}, diện tích ${d.area} m² với ${d.beds} phòng ngủ và ${d.baths} phòng tắm, nằm trên đường ${d.street}. ` +
   "Nhà sạch sẽ, thoáng mát, gần chợ, siêu thị và trường học; di chuyển thuận tiện vào trung tâm thành phố.\n\n" +
@@ -53,7 +87,8 @@ async function main() {
     const existing = await db.select({ id: propertyRequests.id }).from(propertyRequests)
       .where(eq(propertyRequests.hostNotes, MARKER)).limit(1);
     if (existing.length) {
-      console.log("Demo listings already exist, nothing to do.");
+      console.log("Demo listings already exist; only updating their sample rental terms.");
+      await applyTerms(db);
       return;
     }
 
@@ -117,6 +152,7 @@ async function main() {
       console.log(`✓ ${d.title}`);
     }
     console.log(`Seeded ${DEMO.length} published demo listings.`);
+    await applyTerms(db);
   } finally {
     await sql.end();
   }

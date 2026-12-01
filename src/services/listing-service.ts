@@ -237,6 +237,11 @@ export async function getListingForAgent(actor: Actor, listingId: string) {
       wardId: listings.wardId,
       wardName: wards.name,
       street: listings.street,
+      depositMonths: listings.depositMonths,
+      minLeaseMonths: listings.minLeaseMonths,
+      furnishing: listings.furnishing,
+      availableFrom: listings.availableFrom,
+      amenities: listings.amenities,
       publishedAt: listings.publishedAt,
       updatedAt: listings.updatedAt,
     })

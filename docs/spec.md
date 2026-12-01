@@ -77,6 +77,7 @@ An `archived` listing can go back to `draft` to be edited and republished.
 - MVP: each Property Request has at most one Listing.
 - The assigned Agent creates and manages the Listing.
 - The Listing stores its own public content: title, description, price, location and photos. Internal notes are never made public.
+- A Listing may also store rental terms (deposit in months, minimum lease in months, furnishing, available-from date) and a list of amenities (added 2026-12-02, confirmed by the project owner). All are optional, and none is required to publish.
 - A Listing can only be published when all required fields are filled and it has at least one photo.
 - Only `published` listings appear on the marketplace; a listing is taken down by archiving it.
 

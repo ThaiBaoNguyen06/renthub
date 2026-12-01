@@ -11,6 +11,7 @@ import { ListingRow, RowItem } from "@/components/listing-row";
 import { SaveButton } from "@/components/save-button";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import type { RentalTerms } from "@/domain/listing-features";
 import { formatPriceVnd } from "@/lib/format";
 import { PROPERTY_TYPE_LABEL } from "@/lib/labels";
 import { formatPrice, getMessages, type Locale } from "@/lib/i18n/messages";
@@ -138,6 +139,8 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
             <Fact label={t.detail.type} value={type} />
           </dl>
 
+          <RentalTermsSection listing={listing} locale={locale} />
+
           {listing.description && (
             <section className="mt-6">
               <h2 className="font-semibold">{t.detail.description}</h2>
@@ -196,6 +199,49 @@ function SimilarRow({ listings, ward, href, locale }: {
         ))}
       </ListingRow>
     </div>
+  );
+}
+
+/** Rental terms + amenities (spec §4). All optional: empty parts are hidden, and so is the whole section. */
+function RentalTermsSection({ listing, locale }: { listing: RentalTerms; locale: Locale }) {
+  const t = getMessages(locale).detail;
+  const today = new Date().toISOString().slice(0, 10);
+  const terms = [
+    listing.depositMonths != null &&
+      { label: t.deposit, value: listing.depositMonths === 0 ? t.noDeposit : t.months(listing.depositMonths) },
+    listing.minLeaseMonths != null && { label: t.minLease, value: t.months(listing.minLeaseMonths) },
+    listing.furnishing && { label: t.furnishing, value: t.furnishings[listing.furnishing] },
+    listing.availableFrom && {
+      label: t.availableFrom,
+      value: listing.availableFrom <= today
+        ? t.availableNow
+        : new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", { dateStyle: "medium", timeZone: "UTC" })
+          .format(new Date(listing.availableFrom)),
+    },
+  ].filter((x): x is { label: string; value: string } => Boolean(x));
+
+  if (terms.length === 0 && listing.amenities.length === 0) return null;
+  return (
+    <>
+      {terms.length > 0 && (
+        <section className="mt-6">
+          <h2 className="font-semibold">{t.terms}</h2>
+          <dl className="mt-2 grid grid-cols-2 gap-3">
+            {terms.map((x) => <Fact key={x.label} label={x.label} value={x.value} />)}
+          </dl>
+        </section>
+      )}
+      {listing.amenities.length > 0 && (
+        <section className="mt-6">
+          <h2 className="font-semibold">{t.amenitiesTitle}</h2>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {listing.amenities.map((a) => (
+              <li key={a} className="rounded-full border border-line px-3 py-1 text-sm">{t.amenities[a]}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   );
 }
 

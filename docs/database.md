@@ -50,6 +50,7 @@ erDiagram
 | `property_request_status` | `pending`, `accepted`, `needs_changes`, `approved`, `rejected`, `cancelled` |
 | `listing_status` | `draft`, `published`, `archived` |
 | `enquiry_status` | `new`, `contacted`, `closed` |
+| `furnishing` | `full`, `basic`, `none` |
 
 ## Tables
 
@@ -141,6 +142,11 @@ Written in the **same transaction** as the status update on `property_requests`.
 | `bathrooms` | smallint | |
 | `ward_id` | smallint not null → `wards.id` | Public location |
 | `street` | varchar(160) | Public location without house number |
+| `deposit_months` | smallint, CHECK 0–12 | Rental term, optional |
+| `min_lease_months` | smallint, CHECK 1–60 | Rental term, optional |
+| `furnishing` | `furnishing` | Rental term, optional |
+| `available_from` | date | Rental term, optional; null or a past date = available now |
+| `amenities` | text[] not null, default `'{}'` | CHECK: only the 11 keys in `src/domain/listing-features.ts` (`wifi`, `air_conditioning`, `washing_machine`, `fridge`, `kitchen`, `water_heater`, `balcony`, `elevator`, `parking`, `security`, `pets_allowed`) |
 | `published_at` | timestamptz | Set when first published |
 | `created_at`, `updated_at` | timestamptz not null | |
 
@@ -148,7 +154,7 @@ Indexes: `(status, published_at desc)`, `(ward_id)`, `(monthly_price)`.
 
 The managing Agent is **not stored** here: it is always `property_requests.assigned_agent_id` of the linked request. This avoids two places disagreeing about who owns the listing.
 
-Publishing requires: `title`, `monthly_price`, `ward_id` filled, and at least one row in `listing_images`. Checked in the service.
+Publishing requires: `title`, `monthly_price`, `ward_id` filled, and at least one row in `listing_images`. Checked in the service. Rental terms and amenities (added 2026-12-02, migration 0008) are optional and never block publishing.
 
 ### `listing_images`
 

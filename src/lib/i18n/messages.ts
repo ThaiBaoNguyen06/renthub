@@ -11,7 +11,9 @@ export function isLocale(v: unknown): v is Locale {
   return v === "vi" || v === "en";
 }
 
-type PropertyType = "apartment" | "house" | "townhouse" | "villa" | "studio" | "room";
+import type { Amenity, Furnishing } from "@/domain/listing-features";
+
+type PropertyType ="apartment" | "house" | "townhouse" | "villa" | "studio" | "room";
 
 const vi = {
   languageName: "Tiếng Việt",
@@ -125,6 +127,21 @@ const vi = {
     archivedTitle: "Tin đăng này đã được gỡ",
     archivedText: (title: string, ward: string) => `“${title}” không còn cho thuê. Bạn có thể xem các tin khác tại phường ${ward}.`,
     archivedCta: (ward: string) => `Xem nhà tại ${ward}`,
+    terms: "Điều kiện thuê",
+    deposit: "Tiền cọc",
+    minLease: "Thuê tối thiểu",
+    furnishing: "Nội thất",
+    availableFrom: "Ngày dọn vào",
+    availableNow: "Ở ngay",
+    months: (n: number) => `${n} tháng`,
+    noDeposit: "Không cọc",
+    furnishings: { full: "Đầy đủ", basic: "Cơ bản", none: "Không nội thất" } as Record<Furnishing, string>,
+    amenitiesTitle: "Tiện ích",
+    amenities: {
+      wifi: "Wi-Fi", air_conditioning: "Máy lạnh", washing_machine: "Máy giặt", fridge: "Tủ lạnh",
+      kitchen: "Bếp nấu ăn", water_heater: "Máy nước nóng", balcony: "Ban công", elevator: "Thang máy",
+      parking: "Chỗ để xe", security: "Bảo vệ 24/7", pets_allowed: "Cho nuôi thú cưng",
+    } as Record<Amenity, string>,
   },
   enquiry: {
     contactAgent: "Liên hệ môi giới",
@@ -170,6 +187,8 @@ const vi = {
     submit: "Đăng ký",
     haveAccount: "Đã có tài khoản?",
     login: "Đăng nhập",
+    rateLimited: "Bạn đã đăng ký quá nhiều lần. Vui lòng thử lại sau một giờ.",
+    emailTaken: "Email này đã được sử dụng",
   },
   notFound: {
     code: "Lỗi 404",
@@ -292,6 +311,21 @@ const en: Messages = {
     archivedTitle: "This listing has been taken down",
     archivedText: (title, ward) => `“${title}” is no longer for rent. You can browse other listings in ${ward} Ward.`,
     archivedCta: (ward) => `See homes in ${ward}`,
+    terms: "Rental terms",
+    deposit: "Deposit",
+    minLease: "Minimum lease",
+    furnishing: "Furnishing",
+    availableFrom: "Move-in date",
+    availableNow: "Available now",
+    months: (n) => `${n} month${n === 1 ? "" : "s"}`,
+    noDeposit: "No deposit",
+    furnishings: { full: "Fully furnished", basic: "Basic", none: "Unfurnished" },
+    amenitiesTitle: "Amenities",
+    amenities: {
+      wifi: "Wi-Fi", air_conditioning: "Air conditioning", washing_machine: "Washing machine", fridge: "Fridge",
+      kitchen: "Kitchen", water_heater: "Water heater", balcony: "Balcony", elevator: "Elevator",
+      parking: "Parking", security: "24/7 security", pets_allowed: "Pets allowed",
+    },
   },
   enquiry: {
     contactAgent: "Contact the agent",
@@ -337,6 +371,8 @@ const en: Messages = {
     submit: "Sign up",
     haveAccount: "Already have an account?",
     login: "Log in",
+    rateLimited: "Too many sign-ups from your network. Please try again in an hour.",
+    emailTaken: "This email is already in use",
   },
   notFound: {
     code: "Error 404",

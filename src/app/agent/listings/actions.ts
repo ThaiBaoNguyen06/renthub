@@ -57,7 +57,10 @@ export async function createListingAction(requestId: string): Promise<{ message?
 export async function updateListingAction(listingId: string, _prev: ListingFormState, formData: FormData): Promise<ListingFormState> {
   const agent = await requireRole("agent");
   const values = formValues(formData);
-  const parsed = listingSchema.safeParse(values);
+  // Checkboxes repeat the "amenities" key once per ticked box; formValues keeps only the last one.
+  const amenities = formData.getAll("amenities").filter((v): v is string => typeof v === "string");
+  values.amenities = amenities.join(",");
+  const parsed = listingSchema.safeParse({ ...values, amenities });
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors, values };
   try {
     await updateListing(agent, parseId(listingId), parsed.data);

@@ -1,5 +1,27 @@
 // Vietnamese labels shown in the UI.
+import type { Amenity, Furnishing } from "@/domain/listing-features";
 import type { RequestStatus } from "@/domain/property-request";
+
+/** Agent listing form. The public page has its own vi/en labels in src/lib/i18n/messages.ts. */
+export const AMENITY_LABEL: Record<Amenity, string> = {
+  wifi: "Wi-Fi",
+  air_conditioning: "Máy lạnh",
+  washing_machine: "Máy giặt",
+  fridge: "Tủ lạnh",
+  kitchen: "Bếp nấu ăn",
+  water_heater: "Máy nước nóng",
+  balcony: "Ban công",
+  elevator: "Thang máy",
+  parking: "Chỗ để xe",
+  security: "Bảo vệ 24/7",
+  pets_allowed: "Cho nuôi thú cưng",
+};
+
+export const FURNISHING_LABEL: Record<Furnishing, string> = {
+  full: "Đầy đủ",
+  basic: "Cơ bản",
+  none: "Không nội thất",
+};
 
 export const PROPERTY_TYPE_LABEL = {
   apartment: "Căn hộ",

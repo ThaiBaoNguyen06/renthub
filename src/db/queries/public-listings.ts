@@ -9,6 +9,7 @@ import "server-only";
 import { and, asc, count, desc, eq, gte, inArray, lt, ne, sql, type SQL } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db/client";
+import { AMENITIES, type Amenity, type RentalTerms } from "@/domain/listing-features";
 import { listingImages, listings, wards } from "@/db/schema";
 import { TAGS } from "@/lib/cache-tags";
 import { listingImageUrl } from "@/lib/image-url";
@@ -155,12 +156,14 @@ export type ListingLookup =
   | { kind: "archived"; title: string; wardId: number; wardName: string; wardSlug: string; type: PropertyType; id: string }
   | { kind: "missing" };
 
-export type PublicListingDetail = Omit<PublicListingCard, "images"> & {
+export type PublicListingDetail = Omit<PublicListingCard, "images"> & RentalTerms & {
   description: string | null;
   wardId: number;
   updatedAt: Date;
   images: string[];
 };
+
+const isAmenity = (a: string): a is Amenity => (AMENITIES as readonly string[]).includes(a);
 
 /**
  * Find a listing by URL slug. The exact slug is tried first; otherwise the 6-char id suffix
@@ -197,7 +200,11 @@ export async function getListingBySlug(slug: string): Promise<ListingLookup> {
 
   cacheTag(TAGS.listing(match.id));
   const [row] = await db
-    .select({ ...baseColumns, description: listings.description, wardId: listings.wardId, updatedAt: listings.updatedAt })
+    .select({
+      ...baseColumns, description: listings.description, wardId: listings.wardId, updatedAt: listings.updatedAt,
+      depositMonths: listings.depositMonths, minLeaseMonths: listings.minLeaseMonths,
+      furnishing: listings.furnishing, availableFrom: listings.availableFrom, amenities: listings.amenities,
+    })
     .from(listings)
     .innerJoin(wards, eq(wards.id, listings.wardId))
     .where(and(eq(listings.id, match.id), published))
@@ -208,7 +215,14 @@ export async function getListingBySlug(slug: string): Promise<ListingLookup> {
     .where(eq(listingImages.listingId, match.id))
     .orderBy(asc(listingImages.sortOrder), asc(listingImages.createdAt));
 
-  return { kind: "published", listing: { ...row, images: images.map((i) => listingImageUrl(i.path)) } };
+  return {
+    kind: "published",
+    listing: {
+      ...row,
+      amenities: row.amenities.filter(isAmenity), // the DB CHECK allows only these keys; this narrows the type
+      images: images.map((i) => listingImageUrl(i.path)),
+    },
+  };
 }
 
 // ---------- Build-time / sitemap ----------

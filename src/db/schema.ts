@@ -1,8 +1,10 @@
 import { sql } from "drizzle-orm";
 import {
   bigint, boolean, check, index, integer, pgEnum, pgTable, primaryKey,
-  smallint, text, timestamp, uuid, varchar,
+  date, smallint, text, timestamp, uuid, varchar,
 } from "drizzle-orm/pg-core";
+// Relative import: drizzle-kit loads this file without the "@/" path alias.
+import { AMENITIES, FURNISHINGS } from "../domain/listing-features";
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -39,6 +41,7 @@ export const propertyRequestStatus = pgEnum("property_request_status",
   ["pending", "accepted", "needs_changes", "approved", "rejected", "cancelled"]);
 export const listingStatus = pgEnum("listing_status", ["draft", "published", "archived"]);
 export const enquiryStatus = pgEnum("enquiry_status", ["new", "contacted", "closed"]);
+export const furnishing = pgEnum("furnishing", FURNISHINGS);
 
 // ---------- Hồ sơ của Host ----------
 export const propertyRequests = pgTable("property_requests", {
@@ -99,6 +102,12 @@ export const listings = pgTable("listings", {
   bathrooms: smallint("bathrooms"),
   wardId: smallint("ward_id").notNull().references(() => wards.id),
   street: varchar("street", { length: 160 }),   // tên đường, KHÔNG có số nhà
+  // Điều kiện thuê + tiện ích (spec §4, 2026-12-02): đều không bắt buộc, không chặn việc đăng tin
+  depositMonths: smallint("deposit_months"),
+  minLeaseMonths: smallint("min_lease_months"),
+  furnishing: furnishing("furnishing"),
+  availableFrom: date("available_from", { mode: "string" }), // "YYYY-MM-DD"
+  amenities: text("amenities").array().notNull().default(sql`'{}'::text[]`),
   publishedAt: timestamp("published_at", { withTimezone: true }),
   ...timestamps,
 }, (t) => [
@@ -106,6 +115,10 @@ export const listings = pgTable("listings", {
   index("listings_ward_idx").on(t.wardId),
   index("listings_price_idx").on(t.monthlyPrice),
   check("listings_price_positive", sql`${t.monthlyPrice} > 0`),
+  check("listings_deposit_months_range", sql`${t.depositMonths} between 0 and 12`),
+  check("listings_min_lease_months_range", sql`${t.minLeaseMonths} between 1 and 60`),
+  check("listings_amenities_known",
+    sql`${t.amenities} <@ ARRAY[${sql.raw(AMENITIES.map((a) => `'${a}'`).join(", "))}]::text[]`),
 ]).enableRLS();
 
 // ---------- Ảnh của tin đăng ----------
