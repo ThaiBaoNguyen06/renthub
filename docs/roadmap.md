@@ -129,11 +129,16 @@ gantt
 
 ## Phase 7 — Hardening
 
-- [ ] Playwright E2E: full spec §6 acceptance flow
-- [ ] Playwright: cross-user access attempts and invalid transitions are blocked
-- [ ] Security headers (CSP, HSTS, …); review env vars and bucket permissions
-- [ ] Sentry wired (server + client); `/api/health`
-- [ ] Empty states, error pages (404, 410, 500) in Vietnamese
+- [ ] Playwright E2E: full spec §6 acceptance flow — written (`tests/e2e/flow.spec.ts`); passes up to the listing save, final full run not finished (suite takes ~20 min on this machine)
+- [x] Playwright: cross-user access attempts and invalid transitions are blocked (`tests/e2e/security.spec.ts`, 7/7)
+- [x] Playwright + axe: WCAG A/AA on 7 public pages and keyboard focus (`tests/e2e/a11y.spec.ts`, 8/8)
+- [x] Security headers (CSP, HSTS, …); review env vars and bucket permissions
+  - CSP keeps `script-src 'unsafe-inline'`: nonces would make every page dynamic and break Partial Prerendering.
+- [x] Login / register rate limits (`rate_limits` table, migration 0007)
+- [x] `/api/health`; server errors logged as JSON lines from `src/instrumentation.ts`
+- [ ] Sentry wired (server + client) — waiting for a Sentry DSN from the owner; it plugs into `onRequestError`
+- [x] Empty states, error pages (404, 500) in Vietnamese
+  - "410 Gone" is served as the 404 page with `noindex`: Next streams pages with status 200, so a real 410 is not possible without making pages dynamic.
 - [ ] Accessibility pass (keyboard, labels, contrast)
 
 **Done when:** all tests green; owner sign-off on a preview deploy.

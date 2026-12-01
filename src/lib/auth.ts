@@ -7,6 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { db } from "@/db/client";
 import { userRole, users } from "@/db/schema";
+import { clear, clientIp, hit, LIMITS } from "@/lib/rate-limit";
 import { loginSchema } from "@/validators/auth";
 
 export const authOptions: NextAuthOptions = {
@@ -15,9 +16,19 @@ export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
       credentials: { email: {}, password: {} },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) return null;
+
+        // Throttle guessing (architecture §5): per email and per IP, counted before the
+        // password check. The thrown message reaches the login form as res.error.
+        const forwarded = req?.headers?.["x-forwarded-for"];
+        const ip = clientIp(Array.isArray(forwarded) ? forwarded[0] : forwarded);
+        const [emailOk, ipOk] = await Promise.all([
+          hit(LIMITS.loginEmail, parsed.data.email),
+          hit(LIMITS.loginIp, ip),
+        ]);
+        if (!emailOk || !ipOk) throw new Error("RATE_LIMITED");
 
         const [user] = await db
           .select()
@@ -30,6 +41,7 @@ export const authOptions: NextAuthOptions = {
         if (!user || !user.isActive) return null;
         const ok = await bcrypt.compare(parsed.data.password, user.passwordHash);
         if (!ok) return null;
+        await clear(LIMITS.loginEmail, parsed.data.email); // a real login resets that email's counter
 
         // KHÔNG trả về passwordHash: object này sẽ được đưa vào token
         return { id: user.id, name: user.name, email: user.email, role: user.role };

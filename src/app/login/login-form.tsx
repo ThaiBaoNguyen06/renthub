@@ -30,8 +30,8 @@ export function LoginForm({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
     });
 
     setPending(false);
-    if (!res?.ok) {
-      setError(t.wrong);
+    if (!res?.ok || res.error) {
+      setError(res?.error === "RATE_LIMITED" ? t.rateLimited : t.wrong);
       return;
     }
     router.push(callbackUrl);
