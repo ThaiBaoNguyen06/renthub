@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DEFAULT_LOCALE, getMessages, type Locale } from "@/lib/i18n/messages";
 import { DetailGallery } from "./detail-gallery";
 import { GridIcon, XIcon } from "./icons";
@@ -20,6 +20,14 @@ export function ListingPhotos({ images, alt, locale = DEFAULT_LOCALE }: { images
     setStart(i);
     dialog.current?.showModal();
   }
+
+  // Next keeps a page you leave alive but hidden (cacheComponents → React <Activity>), and hiding it
+  // drops the viewer out of the modal layer while it stays "open": after Back/Forward it would sit
+  // inside the page. Activity runs effect cleanups when it hides the page, so close the viewer then.
+  useEffect(() => {
+    const el = dialog.current;
+    return () => el?.close();
+  }, []);
 
   const small = images.length >= 5 ? images.slice(1, 5) : images.length >= 3 ? images.slice(1, 3) : [];
   const cols = small.length === 4 ? "grid-cols-[2fr_1fr_1fr]" : small.length === 2 ? "grid-cols-[2fr_1fr]" : "grid-cols-1";
@@ -51,7 +59,8 @@ export function ListingPhotos({ images, alt, locale = DEFAULT_LOCALE }: { images
         ref={dialog}
         onClose={() => setStart(null)}
         aria-label={alt}
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-white p-0 backdrop:bg-black/60"
+        // Only ever shown as a modal: an open-but-not-modal dialog would render inside the page.
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-white p-0 backdrop:bg-black/60 [&:not(:modal)]:hidden"
       >
         <div className="sticky top-0 z-10 flex justify-end bg-white/95 px-4 py-3 sm:px-6">
           <button
