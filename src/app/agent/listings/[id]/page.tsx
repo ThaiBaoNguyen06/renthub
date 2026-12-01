@@ -66,8 +66,9 @@ async function AgentListing({ params }: { params: Promise<{ id: string }> }) {
       <div className="mt-8 grid gap-10 lg:grid-cols-2">
         <section>
           <h3 className="mb-4 font-semibold">Nội dung công khai</h3>
+          {/* No `key` here: remounting after each save would wipe the "Đã lưu thay đổi" message.
+              The action returns the saved values, so the form already shows them. */}
           <ListingForm
-            key={listing.updatedAt.toISOString()}
             action={updateListingAction.bind(null, listing.id)}
             wards={wards}
             initial={initial}

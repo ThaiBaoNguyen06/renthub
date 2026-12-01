@@ -28,8 +28,10 @@ export function LoginForm() {
     });
 
     setPending(false);
-    if (!res?.ok) {
-      setError("Email hoặc mật khẩu không đúng");
+    if (!res?.ok || res.error) {
+      setError(res?.error === "RATE_LIMITED"
+        ? "Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau 15 phút."
+        : "Email hoặc mật khẩu không đúng");
       return;
     }
     router.push(callbackUrl);

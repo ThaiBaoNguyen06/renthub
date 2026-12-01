@@ -141,3 +141,11 @@ export const savedListings = pgTable("saved_listings", {
   // Khóa chính gồm 2 cột: một client không thể lưu cùng một tin 2 lần
   primaryKey({ columns: [t.clientId, t.listingId] }),
 ]).enableRLS();
+
+// ---------- Rate limiting (login / register throttling) ----------
+// key = "<action>:<sha256>", never the raw email or IP. See docs/database.md.
+export const rateLimits = pgTable("rate_limits", {
+  key: varchar("key", { length: 100 }).primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),
+  count: integer("count").notNull().default(1),
+}).enableRLS();

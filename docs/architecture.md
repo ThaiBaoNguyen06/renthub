@@ -203,11 +203,12 @@ The domain check gives a friendly error; the conditional `WHERE` makes it safe u
 | Mass assignment | zod schemas list allowed fields; `hostId`, `assignedAgentId`, `status`, `role` never accepted from input |
 | Data API exposure | RLS enabled on all tables with no policies; Supabase anon key not used by the app |
 | Storage | Listing photos in a public bucket (they are public anyway); uploads only through server-issued signed URLs; size/type checks (JPEG/PNG/WebP, ≤ 5 MB) |
-| Abuse | Rate limiting on login, register, enquiry submission (per IP + per user) |
-| Headers | CSP, HSTS, X-Content-Type-Options, Referrer-Policy, frame-ancestors none — set in `next.config.ts` |
-| Secrets | Only in env vars; `SUPABASE_SERVICE_ROLE_KEY` server-only (never `NEXT_PUBLIC_`) |
+| Abuse | Login: 5 attempts / 15 min per email and 20 per IP; register: 5 / hour per IP (`src/lib/rate-limit.ts`, counters in the `rate_limits` table, keys hashed). Enquiries: 5 / hour per client and one open enquiry per listing (`src/domain/enquiry.ts`) |
+| Headers | CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy — set in `next.config.ts`. CSP keeps `script-src 'unsafe-inline'` (Next's inline bootstrap scripts): nonces would force every page to render per request and drop the Phase 5 prerendering. `connect-src` allows only the Supabase project (photo uploads) |
+| Secrets | Only in env vars (`.env.example` lists them); `SUPABASE_SECRET_KEY` is used only in `src/lib/storage.ts` (`server-only`), never `NEXT_PUBLIC_` |
 | Privacy | Host address line and internal notes never leave authorized views; public pages read only `listings` |
 | Audit | `property_request_status_history` records every request transition |
+| Monitoring | `GET /api/health` (200 / 503, DB ping) for uptime checks; `src/instrumentation.ts` logs every server error as one JSON line (digest matches the "Mã lỗi" on the error page). Sentry plugs in there once a DSN exists |
 
 ## 6. SEO architecture
 

@@ -15,6 +15,7 @@
 | `listing_images` | Photos of a listing |
 | `enquiries` | Contact requests from Clients on published listings |
 | `saved_listings` | Listings a Client has saved |
+| `rate_limits` | Attempt counters for login / register throttling (no relations) |
 
 ```mermaid
 erDiagram
@@ -190,6 +191,18 @@ Rules in `src/domain/enquiry.ts`: transitions `new → contacted → closed` onl
 | `created_at` | timestamptz not null | |
 
 Primary key: `(client_id, listing_id)`.
+
+### `rate_limits`
+
+Fixed-window counters behind login and register throttling (architecture §5, "Abuse"). Kept in Postgres because serverless instances share no memory.
+
+| Column | Type | Notes |
+|---|---|---|
+| `key` | varchar(100) PK | `<action>:<sha256 of email or IP>`, e.g. `login-email:9f2c…`. Never the raw email or IP |
+| `window_start` | timestamptz not null, default now() | Start of the current window |
+| `count` | integer not null, default 1 | Attempts in the current window |
+
+One atomic `INSERT … ON CONFLICT (key) DO UPDATE` per attempt: the count restarts at 1 once the window has passed. Rows older than a day are deleted opportunistically. No foreign keys; nothing else reads this table.
 
 ## How the spec rules map to the database
 

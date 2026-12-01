@@ -23,6 +23,7 @@ export function RegisterForm() {
         {err("role") && <p className="text-sm text-red-600">{err("role")}</p>}
       </fieldset>
 
+      {state.message && <p role="alert" className="text-sm text-red-600">{state.message}</p>}
       <button disabled={pending} className="w-full rounded bg-teal-700 py-2 text-white disabled:opacity-50">
         {pending ? "Đang tạo tài khoản..." : "Đăng ký"}
       </button>
