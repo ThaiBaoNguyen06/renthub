@@ -9,9 +9,11 @@ import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
  * Listing page photos: one big photo with ‹ › arrows and a counter,
  * thumbnails underneath on larger screens, swipe on phones.
  */
-export function DetailGallery({ images, alt, locale = DEFAULT_LOCALE }: { images: string[]; alt: string; locale?: Locale }) {
+export function DetailGallery({ images, alt, locale = DEFAULT_LOCALE, initialIndex = 0, priority = true }: {
+  images: string[]; alt: string; locale?: Locale; initialIndex?: number; priority?: boolean;
+}) {
   const t = getMessages(locale).photos;
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(initialIndex);
   const touchX = useRef<number | null>(null);
   const last = images.length - 1;
   const go = (i: number) => setIndex(Math.max(0, Math.min(last, i)));
@@ -33,8 +35,8 @@ export function DetailGallery({ images, alt, locale = DEFAULT_LOCALE }: { images
           src={images[index]}
           alt={index === 0 ? alt : t.nth(alt, index + 1)}
           fill
-          priority={index === 0}
-          sizes="(min-width: 1024px) 58vw, 100vw"
+          priority={priority && index === 0}
+          sizes="(min-width: 1024px) 64rem, 100vw"
           className="object-cover"
         />
 

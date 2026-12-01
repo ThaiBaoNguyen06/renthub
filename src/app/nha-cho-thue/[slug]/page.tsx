@@ -3,20 +3,25 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { getListingBySlug, getSimilarListings, popularListingSlugs } from "@/db/queries/public-listings";
-import { DetailGallery } from "@/components/detail-gallery";
-import { AreaIcon, BedIcon } from "@/components/icons";
+import { AmenityIcon } from "@/components/amenity-icon";
+import { ExpandableText } from "@/components/expandable-text";
+import { AreaIcon, BathIcon, BedIcon, BuildingIcon, MapPinIcon, ShieldCheckIcon } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
 import { ListingCard } from "@/components/listing-card";
+import { ListingPhotos } from "@/components/listing-photos";
 import { ListingRow, RowItem } from "@/components/listing-row";
 import { SaveButton } from "@/components/save-button";
+import { ShareButton } from "@/components/share-button";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { formatPriceVnd } from "@/lib/format";
+import { AMENITIES, type RentalTerms } from "@/domain/listing-features";
+import { formatDate, formatPriceVnd } from "@/lib/format";
 import { PROPERTY_TYPE_LABEL } from "@/lib/labels";
 import { formatPrice, getMessages, type Locale } from "@/lib/i18n/messages";
 import { getLocale, WithLocale } from "@/lib/i18n/server";
 import type { PropertyType } from "@/lib/search-params";
 import { breadcrumbLd, listingLd, listingPath, truncate } from "@/lib/seo";
+import { idSuffix } from "@/lib/slug";
 import { EnquiryBox, LoginPrompt } from "./enquiry-box";
 
 // Listing detail (architecture §6.1, §6.5):
@@ -97,63 +102,169 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
     { name: listing.title, path: listingPath(listing.slug) },
   ];
 
+  // Rental terms and amenities arrive with the listings migration that adds them (domain/listing-features.ts).
+  // Until then these fields are absent and their sections stay hidden.
+  const extra = listing as typeof listing & Partial<RentalTerms>;
+  const amenities = (extra.amenities ?? []).filter((a) => (AMENITIES as readonly string[]).includes(a));
+  const dateLang = locale === "en" ? "en-GB" : "vi-VN";
+  const code = `RH-${idSuffix(listing.id).toUpperCase()}`;
+  const terms = [
+    extra.depositMonths != null && { label: t.detail.deposit, value: t.detail.months(extra.depositMonths) },
+    extra.minLeaseMonths != null && { label: t.detail.minLease, value: t.detail.months(extra.minLeaseMonths) },
+    extra.furnishing && { label: t.detail.furnishing, value: t.detail.furnishings[extra.furnishing] },
+    extra.availableFrom !== undefined && { label: t.detail.availableFrom, value: availableLabel(extra.availableFrom, dateLang, t.detail.availableNow) },
+  ].filter((x): x is { label: string; value: string } => Boolean(x));
+
   return (
     <>
       <JsonLd data={listingLd(listing)} />
       <JsonLd data={breadcrumbLd(crumbs)} />
 
-      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-ink-muted">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap gap-x-2 text-sm text-ink-muted">
         <Link href="/" className="hover:text-ink hover:underline">{t.search.breadcrumbHome}</Link>
-        <span className="mx-2">›</span>
+        <span aria-hidden>›</span>
         <Link href={wardHref} className="hover:text-ink hover:underline">{ward}</Link>
-        <span className="mx-2">›</span>
+        <span aria-hidden>›</span>
         <span className="text-ink">{listing.title}</span>
       </nav>
 
-      {/* Photos on one side, information on the other (stacked on phones) */}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
-        <DetailGallery images={listing.images} alt={t.card.alt(listing.title, ward)} locale={locale} />
-
-        <div className="lg:sticky lg:top-24 lg:self-start">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm font-medium text-brand">{type} · {ward}</p>
-              <h1 className="mt-1 text-2xl font-bold leading-tight sm:text-3xl">{listing.title}</h1>
-              <p className="mt-2 text-ink-muted">{t.detail.address(listing.street, ward)}</p>
-            </div>
-            <div className="-mr-2 -mt-2 shrink-0">
-              <SaveButton listingId={listing.id} title={listing.title} variant="plain" locale={locale} />
-            </div>
-          </div>
-
-          <p className="mt-5 text-ink">
-            <span className="text-3xl font-bold">{formatPrice(listing.monthlyPrice, locale)}</span>
-            <span className="text-ink-muted"> {t.price.perMonth}</span>
+      {/* Title row */}
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{listing.title}</h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-ink-muted">
+            <MapPinIcon />
+            <span>{t.detail.address(listing.street, ward)}</span>
+            <span aria-hidden className="text-slate-300">·</span>
+            <span>{t.detail.code} {code}</span>
           </p>
+        </div>
+        <div className="-mr-2 flex items-center gap-1">
+          <ShareButton title={listing.title} locale={locale} />
+          <SaveButton listingId={listing.id} title={listing.title} variant="plain" locale={locale} />
+        </div>
+      </div>
 
-          <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {listing.bedrooms != null && <Fact icon={<BedIcon />} label={t.detail.bedrooms} value={listing.bedrooms} />}
-            {listing.bathrooms != null && <Fact label={t.detail.bathrooms} value={listing.bathrooms} />}
-            {listing.areaSqm != null && <Fact icon={<AreaIcon />} label={t.detail.area} value={`${listing.areaSqm} m²`} />}
-            <Fact label={t.detail.type} value={type} />
-          </dl>
+      <div className="mt-5">
+        <ListingPhotos images={listing.images} alt={t.card.alt(listing.title, ward)} locale={locale} />
+      </div>
+
+      {/* Information on the left, price + contact card on the right (stacked on phones) */}
+      <div className="mt-8 flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-16">
+        <div className="min-w-0 flex-1">
+          <Section first>
+            <p className="text-sm font-semibold text-brand">{type} · {ward}</p>
+            <h2 className="mt-1 text-xl font-semibold">{t.detail.summary(type, listing.bedrooms, listing.areaSqm)}</h2>
+            <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {listing.bedrooms != null && <Fact icon={<BedIcon className="h-5 w-5" />} label={t.detail.bedrooms} value={listing.bedrooms} />}
+              {listing.bathrooms != null && <Fact icon={<BathIcon className="h-5 w-5" />} label={t.detail.bathrooms} value={listing.bathrooms} />}
+              {listing.areaSqm != null && <Fact icon={<AreaIcon className="h-5 w-5" />} label={t.detail.area} value={`${listing.areaSqm} m²`} />}
+              <Fact icon={<BuildingIcon className="h-5 w-5" />} label={t.detail.type} value={type} />
+            </dl>
+          </Section>
+
+          <Section>
+            <div className="flex items-start gap-4">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                <ShieldCheckIcon className="h-6 w-6" />
+              </span>
+              <div>
+                <p className="font-semibold">{t.detail.verifiedTitle}</p>
+                <p className="mt-1 text-[15px] text-ink-muted">{t.detail.verifiedText}</p>
+              </div>
+            </div>
+          </Section>
 
           {listing.description && (
-            <section className="mt-6">
-              <h2 className="font-semibold">{t.detail.description}</h2>
-              <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-ink-muted">{listing.description}</p>
-            </section>
+            <Section title={t.detail.description}>
+              <ExpandableText text={listing.description} more={t.detail.readMore} less={t.detail.readLess} />
+            </Section>
           )}
 
-          {/* Per-visitor part (session): streams in; guests and the first paint see the login prompt. */}
-          <Suspense fallback={<LoginPrompt slug={listing.slug} locale={locale} />}>
-            <EnquiryBox listingId={listing.id} slug={listing.slug} locale={locale} />
-          </Suspense>
+          {terms.length > 0 && (
+            <Section title={t.detail.termsTitle}>
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+                {terms.map((x) => (
+                  <div key={x.label}>
+                    <dt className="text-sm text-ink-muted">{x.label}</dt>
+                    <dd className="mt-0.5 font-semibold">{x.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+          )}
+
+          {amenities.length > 0 && (
+            <Section title={t.detail.amenitiesTitle}>
+              <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                {amenities.map((a) => (
+                  <li key={a} className="flex items-center gap-3 text-[15px]">
+                    <AmenityIcon name={a} className="h-5 w-5 text-ink-muted" />
+                    {t.detail.amenities[a]}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+
+          <Section title={t.detail.locationTitle}>
+            <p className="flex items-start gap-2 text-[15px] text-ink-muted">
+              <MapPinIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+              {t.detail.locationText(listing.street, ward)}
+            </p>
+          </Section>
+
+          <Section title={t.detail.infoTitle} last>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+              <div>
+                <dt className="text-sm text-ink-muted">{t.detail.code}</dt>
+                <dd className="mt-0.5 font-semibold">{code}</dd>
+              </div>
+              {listing.publishedAt && (
+                <div>
+                  <dt className="text-sm text-ink-muted">{t.detail.publishedOn}</dt>
+                  <dd className="mt-0.5 font-semibold">{formatDate(new Date(listing.publishedAt), dateLang)}</dd>
+                </div>
+              )}
+              <div>
+                <dt className="text-sm text-ink-muted">{t.detail.updatedOn}</dt>
+                <dd className="mt-0.5 font-semibold">{formatDate(new Date(listing.updatedAt), dateLang)}</dd>
+              </div>
+            </dl>
+          </Section>
         </div>
+
+        <aside className="w-full lg:sticky lg:top-24 lg:w-[380px] lg:shrink-0">
+          <div className="rounded-2xl border border-line p-6 shadow-pill">
+            <p>
+              <span className="text-3xl font-bold">{formatPrice(listing.monthlyPrice, locale)}</span>
+              <span className="text-ink-muted"> {t.price.perMonth}</span>
+            </p>
+            {/* Per-visitor part (session): streams in; guests and the first paint see the login prompt. */}
+            <Suspense fallback={<LoginPrompt slug={listing.slug} locale={locale} />}>
+              <EnquiryBox listingId={listing.id} slug={listing.slug} locale={locale} />
+            </Suspense>
+          </div>
+        </aside>
       </div>
 
       <SimilarRow listings={similar} ward={ward} href={wardHref} locale={locale} />
     </>
+  );
+}
+
+function availableLabel(date: string | null, lang: "vi-VN" | "en-GB", now: string) {
+  if (!date) return now;
+  const d = new Date(`${date}T00:00:00+07:00`);
+  return d.getTime() <= Date.now() ? now : formatDate(d, lang);
+}
+
+function Section({ title, first, last, children }: { title?: string; first?: boolean; last?: boolean; children: React.ReactNode }) {
+  return (
+    <section className={`${first ? "pb-7" : "py-7"} ${last ? "" : "border-b border-line"}`}>
+      {title && <h2 className="mb-3 text-xl font-semibold">{title}</h2>}
+      {children}
+    </section>
   );
 }
 
@@ -201,9 +312,10 @@ function SimilarRow({ listings, ward, href, locale }: {
 
 function Fact({ label, value, icon }: { label: string; value: string | number; icon?: React.ReactNode }) {
   return (
-    <div className="rounded-xl bg-slate-50 p-3">
-      <dt className="flex items-center gap-1.5 text-xs text-ink-muted">{icon}{label}</dt>
-      <dd className="mt-1 font-semibold">{value}</dd>
+    <div className="rounded-xl border border-line p-3.5">
+      <span className="text-ink-muted">{icon}</span>
+      <dt className="mt-2 text-sm text-ink-muted">{label}</dt>
+      <dd className="mt-0.5 text-lg font-semibold">{value}</dd>
     </div>
   );
 }

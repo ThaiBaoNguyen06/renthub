@@ -54,6 +54,18 @@ export const AreaIcon = ({ className = "h-4 w-4" }: IconProps) => (
 export const ShieldCheckIcon = ({ className = "h-6 w-6" }: IconProps) => (
   <svg {...base} className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></svg>
 );
+export const BathIcon = ({ className = "h-4 w-4" }: IconProps) => (
+  <svg {...base} className={className}><path d="M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" /><path d="M6 12V5a2 2 0 0 1 4 0" /><path d="M7 20l-1 2M17 20l1 2" /></svg>
+);
+export const MapPinIcon = ({ className = "h-4 w-4" }: IconProps) => (
+  <svg {...base} className={className}><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></svg>
+);
+export const ShareIcon = ({ className = "h-4 w-4" }: IconProps) => (
+  <svg {...base} className={className}><path d="M4 12v8h16v-8" /><path d="M12 3v13" /><path d="m7 8 5-5 5 5" /></svg>
+);
+export const XIcon = ({ className = "h-5 w-5" }: IconProps) => (
+  <svg {...base} className={className}><path d="M18 6 6 18M6 6l12 12" /></svg>
+);
 
 // Category icons
 export const GridIcon = ({ className = "h-6 w-6" }: IconProps) => (
