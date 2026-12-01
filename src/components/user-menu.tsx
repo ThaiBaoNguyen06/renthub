@@ -1,34 +1,45 @@
 import Link from "next/link";
 import { dashboardPath, getSession } from "@/lib/auth";
+import { getMessages, type Locale } from "@/lib/i18n/messages";
 import { UserIcon } from "./icons";
-import { LogoutButton } from "./logout-button";
+import { SiteMenu } from "./site-menu";
 
-export async function UserMenu() {
+/** Account icon + ☰ menu for the signed-in visitor. Reads the session: render inside <Suspense>. */
+export async function UserMenu({ locale }: { locale: Locale }) {
   const session = await getSession();
-  if (!session) return <LoginLink />;
+  if (!session) return <GuestMenu locale={locale} />;
 
+  const t = getMessages(locale);
+  const href = dashboardPath(session.user.role);
+  const name = session.user.name?.trim() || session.user.email || "";
   return (
-    <div className="flex items-center gap-1">
-      <span className="hidden text-sm font-medium sm:inline">Xin chào, {session.user.name}</span>
+    <div className="flex items-center gap-1 sm:gap-2">
       <Link
-        href={dashboardPath(session.user.role)}
-        className="rounded-full px-3 py-2 text-sm font-semibold hover:bg-slate-100"
+        href={href}
+        aria-label={t.menu.account}
+        title={name}
+        className="grid h-11 w-11 place-items-center rounded-full bg-ink text-sm font-semibold uppercase text-white transition-opacity hover:opacity-90"
       >
-        Bảng điều khiển
+        {name.charAt(0) || <UserIcon />}
       </Link>
-      <LogoutButton />
+      <SiteMenu locale={locale} user={{ name, dashboardHref: href }} />
     </div>
   );
 }
 
-export function LoginLink() {
+/** Guests, and the Suspense fallback while the session loads. */
+export function GuestMenu({ locale }: { locale: Locale }) {
+  const t = getMessages(locale);
   return (
-    <Link
-      href="/login"
-      aria-label="Đăng nhập"
-      className="grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-ink transition-colors hover:bg-slate-200"
-    >
-      <UserIcon />
-    </Link>
+    <div className="flex items-center gap-1 sm:gap-2">
+      <Link
+        href="/login"
+        aria-label={t.menu.login}
+        className="grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-ink transition-colors hover:bg-slate-200"
+      >
+        <UserIcon />
+      </Link>
+      <SiteMenu locale={locale} user={null} />
+    </div>
   );
 }

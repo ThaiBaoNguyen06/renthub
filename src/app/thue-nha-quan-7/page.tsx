@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getLocale } from "@/lib/i18n/server";
 import { parseSearchFilters } from "@/lib/search-params";
 import { ResultsSkeleton, SearchView, searchMetadata } from "./search-view";
 
@@ -29,11 +30,11 @@ export default function SearchPage({ searchParams }: Props) {
 }
 
 async function Header({ searchParams }: Pick<Props, "searchParams">) {
-  const f = parseSearchFilters(await searchParams);
-  return <SiteHeader activeType={f.type} search={{ ...f, wardSlug: undefined }} />;
+  const [f, locale] = [parseSearchFilters(await searchParams), await getLocale()];
+  return <SiteHeader activeType={f.type} search={{ ...f, wardSlug: undefined }} locale={locale} />;
 }
 
 async function Results({ searchParams }: Pick<Props, "searchParams">) {
-  const f = parseSearchFilters(await searchParams);
-  return <SearchView filters={{ ...f, wardSlug: undefined }} />;
+  const [f, locale] = [parseSearchFilters(await searchParams), await getLocale()];
+  return <SearchView filters={{ ...f, wardSlug: undefined }} locale={locale} />;
 }

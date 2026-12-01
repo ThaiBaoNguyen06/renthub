@@ -39,6 +39,9 @@ export const ArrowRightIcon = ({ className = "h-4 w-4" }: IconProps) => (
 export const MenuIcon = ({ className = "h-5 w-5" }: IconProps) => (
   <svg {...base} className={className}><path d="M4 6h16M4 12h16M4 18h16" /></svg>
 );
+export const GlobeIcon = ({ className = "h-5 w-5" }: IconProps) => (
+  <svg {...base} className={className}><circle cx="12" cy="12" r="10" /><path d="M2 12h20" /><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20" /></svg>
+);
 export const UserIcon = ({ className = "h-5 w-5" }: IconProps) => (
   <svg {...base} className={className}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
 );

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import type { Locale } from "@/lib/i18n/messages";
 import { PhotoCarousel } from "./photo-carousel";
 
 /** How long the mouse must rest on a card before the preview opens. */
@@ -13,6 +14,7 @@ type Props = {
   href: string;
   images: string[];
   alt: string;
+  locale?: Locale;
   heading: string;
   /** Basic info under the heading; full details live on the listing page. */
   info: React.ReactNode;
@@ -26,7 +28,7 @@ type Box = { left: number; top: number; width: number };
  * with a photo carousel (‹ › arrows) and basic info. Click → listing page.
  * Rendered in a portal so the carousel row's overflow doesn't clip it.
  */
-export function ListingHoverPreview({ href, images, alt, heading, info, children }: Props) {
+export function ListingHoverPreview({ href, images, alt, locale, heading, info, children }: Props) {
   const anchor = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [box, setBox] = useState<Box | null>(null);
@@ -78,7 +80,7 @@ export function ListingHoverPreview({ href, images, alt, heading, info, children
             style={{ left: box.left, top: box.top, width: box.width }}
             className="fixed z-50 origin-center animate-preview-in rounded-3xl bg-white p-3 shadow-[0_20px_50px_rgba(15,23,42,0.25)] ring-1 ring-black/5"
           >
-            <PhotoCarousel images={images} alt={alt} arrows sizes="460px" className="aspect-[16/10] rounded-2xl" />
+            <PhotoCarousel images={images} alt={alt} locale={locale} arrows sizes="460px" className="aspect-[16/10] rounded-2xl" />
             <Link href={href} className="block rounded-xl px-1.5 pb-1 pt-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
               <h3 className="text-lg font-bold leading-tight">{heading}</h3>
               <div className="mt-1.5 text-sm text-ink-muted">{info}</div>

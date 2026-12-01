@@ -2,13 +2,15 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
+import { DEFAULT_LOCALE, getMessages, type Locale } from "@/lib/i18n/messages";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
 /**
  * Listing page photos: one big photo with ‹ › arrows and a counter,
  * thumbnails underneath on larger screens, swipe on phones.
  */
-export function DetailGallery({ images, alt }: { images: string[]; alt: string }) {
+export function DetailGallery({ images, alt, locale = DEFAULT_LOCALE }: { images: string[]; alt: string; locale?: Locale }) {
+  const t = getMessages(locale).photos;
   const [index, setIndex] = useState(0);
   const touchX = useRef<number | null>(null);
   const last = images.length - 1;
@@ -29,7 +31,7 @@ export function DetailGallery({ images, alt }: { images: string[]; alt: string }
         <Image
           key={images[index]}
           src={images[index]}
-          alt={index === 0 ? alt : `${alt} – ảnh ${index + 1}`}
+          alt={index === 0 ? alt : t.nth(alt, index + 1)}
           fill
           priority={index === 0}
           sizes="(min-width: 1024px) 58vw, 100vw"
@@ -40,8 +42,8 @@ export function DetailGallery({ images, alt }: { images: string[]; alt: string }
           {index + 1} / {images.length}
         </span>
 
-        {index > 0 && <Arrow side="left" onClick={() => go(index - 1)} />}
-        {index < last && <Arrow side="right" onClick={() => go(index + 1)} />}
+        {index > 0 && <Arrow side="left" label={t.prev} onClick={() => go(index - 1)} />}
+        {index < last && <Arrow side="right" label={t.next} onClick={() => go(index + 1)} />}
       </div>
 
       {/* Thumbnails: tablet and up (phones swipe instead) */}
@@ -51,7 +53,7 @@ export function DetailGallery({ images, alt }: { images: string[]; alt: string }
             <button
               type="button"
               onClick={() => go(i)}
-              aria-label={`Xem ảnh ${i + 1}`}
+              aria-label={t.view(i + 1)}
               aria-current={i === index}
               className={`relative block aspect-[4/3] w-full overflow-hidden rounded-xl transition ${
                 i === index ? "ring-2 ring-ink ring-offset-2" : "opacity-70 hover:opacity-100"
@@ -66,11 +68,11 @@ export function DetailGallery({ images, alt }: { images: string[]; alt: string }
   );
 }
 
-function Arrow({ side, onClick }: { side: "left" | "right"; onClick: () => void }) {
+function Arrow({ side, label, onClick }: { side: "left" | "right"; label: string; onClick: () => void }) {
   return (
     <button
       type="button"
-      aria-label={side === "left" ? "Ảnh trước" : "Ảnh tiếp"}
+      aria-label={label}
       onClick={onClick}
       className={`absolute top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow-md transition hover:scale-105 hover:bg-white ${
         side === "left" ? "left-4" : "right-4"

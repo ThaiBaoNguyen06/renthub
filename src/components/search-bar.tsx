@@ -1,12 +1,16 @@
 import { getWards } from "@/db/queries/public-listings";
 import { PRICE_RANGES, PROPERTY_TYPES, type SearchFilters } from "@/lib/search-params";
+import { DEFAULT_LOCALE, getMessages, type Locale } from "@/lib/i18n/messages";
 import { SearchIcon } from "./icons";
 
 // Plain GET form: works without JavaScript and produces a shareable URL.
 // /thue-nha-quan-7 reads ?phuong=&loai=&gia= (see src/lib/search-params.ts).
 // Wards come from a cached query, so this stays cheap on every page.
-export async function SearchBar({ current }: { current?: Partial<SearchFilters> }) {
+export async function SearchBar({ current, locale = DEFAULT_LOCALE }: { current?: Partial<SearchFilters>; locale?: Locale }) {
   const wards = await getWards();
+  const t = getMessages(locale).search;
+  const types = getMessages(locale).types;
+  const prices = getMessages(locale).priceRanges;
   return (
     <form
       action="/thue-nha-quan-7"
@@ -14,21 +18,21 @@ export async function SearchBar({ current }: { current?: Partial<SearchFilters> 
       role="search"
       className="mx-auto flex w-full max-w-3xl flex-col gap-1 rounded-3xl border border-line bg-white p-2 shadow-pill sm:flex-row sm:items-center sm:gap-0 sm:rounded-full"
     >
-      <Field label="Khu vực" name="phuong" placeholder="Tất cả phường" value={current?.wardSlug}>
+      <Field label={t.area} name="phuong" placeholder={t.allWards} value={current?.wardSlug}>
         {wards.map((w) => (
           <option key={w.slug} value={w.slug}>{w.name}</option>
         ))}
       </Field>
       <Divider />
-      <Field label="Loại nhà" name="loai" placeholder="Mọi loại nhà" value={current?.type}>
-        {PROPERTY_TYPES.map((t) => (
-          <option key={t.value} value={t.value}>{t.label}</option>
+      <Field label={t.type} name="loai" placeholder={t.anyType} value={current?.type}>
+        {PROPERTY_TYPES.map((pt) => (
+          <option key={pt.value} value={pt.value}>{types[pt.value]}</option>
         ))}
       </Field>
       <Divider />
-      <Field label="Giá thuê / tháng" name="gia" placeholder="Mọi mức giá" value={current?.priceRange}>
+      <Field label={t.price} name="gia" placeholder={t.anyPrice} value={current?.priceRange}>
         {PRICE_RANGES.map((p) => (
-          <option key={p.value} value={p.value}>{p.label}</option>
+          <option key={p.value} value={p.value}>{prices[p.value]}</option>
         ))}
       </Field>
       <button
@@ -36,7 +40,7 @@ export async function SearchBar({ current }: { current?: Partial<SearchFilters> 
         className="flex h-12 items-center justify-center gap-2 rounded-full bg-brand px-5 font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:ml-2 sm:w-12 sm:px-0 md:w-auto md:px-5"
       >
         <SearchIcon />
-        <span className="sm:sr-only md:not-sr-only">Tìm kiếm</span>
+        <span className="sm:sr-only md:not-sr-only">{t.submit}</span>
       </button>
     </form>
   );

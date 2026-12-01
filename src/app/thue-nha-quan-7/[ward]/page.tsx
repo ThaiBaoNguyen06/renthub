@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getWardBySlug, getWards } from "@/db/queries/public-listings";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getLocale } from "@/lib/i18n/server";
 import { parseSearchFilters } from "@/lib/search-params";
 import { ResultsSkeleton, SearchView, searchMetadata } from "../search-view";
 
@@ -37,12 +38,12 @@ export default function WardPage({ params, searchParams }: Props) {
 }
 
 async function Header({ params, searchParams }: Props) {
-  const [{ ward }, f] = [await params, parseSearchFilters(await searchParams)];
-  return <SiteHeader activeType={f.type} search={{ ...f, wardSlug: ward }} />;
+  const [{ ward }, f, locale] = [await params, parseSearchFilters(await searchParams), await getLocale()];
+  return <SiteHeader activeType={f.type} search={{ ...f, wardSlug: ward }} locale={locale} />;
 }
 
 async function Results({ params, searchParams }: Props) {
   const ward = await getWardBySlug((await params).ward);
   if (!ward) notFound();
-  return <SearchView filters={parseSearchFilters(await searchParams)} ward={ward} />;
+  return <SearchView filters={parseSearchFilters(await searchParams)} ward={ward} locale={await getLocale()} />;
 }

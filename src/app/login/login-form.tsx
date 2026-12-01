@@ -3,8 +3,10 @@
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { DEFAULT_LOCALE, getMessages, type Locale } from "@/lib/i18n/messages";
 
-export function LoginForm() {
+export function LoginForm({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
+  const t = getMessages(locale).login;
   const router = useRouter();
   const params = useSearchParams();
   const justRegistered = params.get("registered") === "1";
@@ -29,9 +31,7 @@ export function LoginForm() {
 
     setPending(false);
     if (!res?.ok || res.error) {
-      setError(res?.error === "RATE_LIMITED"
-        ? "Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau 15 phút."
-        : "Email hoặc mật khẩu không đúng");
+      setError(res?.error === "RATE_LIMITED" ? t.rateLimited : t.wrong);
       return;
     }
     router.push(callbackUrl);
@@ -41,19 +41,19 @@ export function LoginForm() {
   return (
     <form onSubmit={onSubmit} className="mt-6 space-y-4">
       {justRegistered && (
-        <p className="rounded bg-brand-soft p-3 text-sm text-brand">Đăng ký thành công. Mời bạn đăng nhập.</p>
+        <p className="rounded bg-brand-soft p-3 text-sm text-brand">{t.registered}</p>
       )}
       <div>
-        <label htmlFor="email" className="block text-sm font-medium">Email</label>
+        <label htmlFor="email" className="block text-sm font-medium">{t.email}</label>
         <input id="email" name="email" type="email" required autoComplete="email" className="mt-1 w-full rounded border border-line px-3 py-2" />
       </div>
       <div>
-        <label htmlFor="password" className="block text-sm font-medium">Mật khẩu</label>
+        <label htmlFor="password" className="block text-sm font-medium">{t.password}</label>
         <input id="password" name="password" type="password" required autoComplete="current-password" className="mt-1 w-full rounded border border-line px-3 py-2" />
       </div>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <button disabled={pending} className="w-full rounded bg-brand py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
-        {pending ? "Đang đăng nhập..." : "Đăng nhập"}
+        {pending ? t.pending : t.submit}
       </button>
     </form>
   );
