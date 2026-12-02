@@ -1,27 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
-import { DashboardShell } from "@/components/dashboard-shell";
 import { EnquiryStatusBadge } from "@/components/enquiry-status-badge";
+import { UnreadBadge } from "@/components/unread-badge";
 import { nextEnquiryAction, type EnquiryStatus } from "@/domain/enquiry";
 import { requireRole } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
-import { ENQUIRY_STATUS_LABEL } from "@/lib/labels";
+import { ENQUIRY_ACTION_LABEL, ENQUIRY_STATUS_LABEL } from "@/lib/labels";
 import { countAgentEnquiries, listAgentEnquiries } from "@/services/enquiry-service";
+import { AgentShell } from "../_components/agent-shell";
 import { changeEnquiryStatusAction } from "./actions";
 
 export const metadata: Metadata = { title: "Yêu cầu liên hệ", robots: { index: false } };
 
 const STATUSES = Object.keys(ENQUIRY_STATUS_LABEL) as EnquiryStatus[];
-const ACTION_LABEL = { mark_contacted: "Đánh dấu đã liên hệ", close: "Đóng yêu cầu" } as const;
 
 type Props = PageProps<"/agent/enquiries">;
 
 export default function AgentEnquiriesPage({ searchParams }: Props) {
   return (
-    <DashboardShell title="Yêu cầu liên hệ">
+    <AgentShell title="Yêu cầu liên hệ" active="enquiries">
       <Inbox searchParams={searchParams} />
-    </DashboardShell>
+    </AgentShell>
   );
 }
 
@@ -36,10 +36,6 @@ async function Inbox({ searchParams }: Pick<Props, "searchParams">) {
 
   return (
     <>
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <Link href="/agent" className="text-sm text-ink-muted hover:text-ink">← Khu vực môi giới</Link>
-      </div>
-
       <nav aria-label="Lọc theo trạng thái" className="mt-4 flex flex-wrap gap-2">
         <Tab href="/agent/enquiries" active={!status} label={`Tất cả (${total})`} />
         {STATUSES.map((s) => (
@@ -57,10 +53,10 @@ async function Inbox({ searchParams }: Pick<Props, "searchParams">) {
               <li key={e.id} className="p-4">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="font-medium">{e.clientName}</p>
+                    <Link href={`/agent/enquiries/${e.id}`} className="font-medium hover:underline">{e.clientName}</Link>
                     <p className="text-sm text-ink-muted">
                       <a href={`tel:${e.contactPhone}`} className="font-medium text-ink hover:underline">{e.contactPhone}</a>
-                      {" · "}{e.clientEmail} · {formatDateTime(e.createdAt)}
+                      {" · "}{e.clientEmail} · {formatDateTime(e.lastAt ?? e.createdAt)}
                     </p>
                     <p className="mt-1 text-sm">
                       Tin:{" "}
@@ -68,18 +64,25 @@ async function Inbox({ searchParams }: Pick<Props, "searchParams">) {
                       {e.listingStatus !== "published" && <span className="text-ink-muted"> (không còn đăng)</span>}
                     </p>
                   </div>
-                  <EnquiryStatusBadge status={e.status} />
+                  <div className="flex items-center gap-2">
+                    <UnreadBadge count={e.unread} label="tin chưa đọc" />
+                    <EnquiryStatusBadge status={e.status} />
+                  </div>
                 </div>
-                <p className="mt-2 whitespace-pre-line rounded bg-slate-50 p-3 text-sm">{e.message}</p>
-                {next && (
-                  <div className="mt-3">
+                <p className={`mt-2 line-clamp-3 whitespace-pre-line rounded bg-slate-50 p-3 text-sm wrap-anywhere ${e.unread > 0 ? "font-semibold" : ""}`}>
+                  {e.lastSenderId && e.lastSenderId !== e.clientId && "Bạn: "}{e.lastBody ?? e.message}
+                </p>
+                <div className="mt-3 flex flex-wrap items-start gap-3">
+                  <Link href={`/agent/enquiries/${e.id}`} className="rounded bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover">
+                    {e.status === "closed" ? "Xem lại" : "Trả lời"}
+                  </Link>
+                  {next && (
                     <ActionButton
                       action={changeEnquiryStatusAction.bind(null, e.id, next)}
-                      label={ACTION_LABEL[next]}
-                      variant={next === "mark_contacted" ? "primary" : "plain"}
+                      label={ENQUIRY_ACTION_LABEL[next]}
                     />
-                  </div>
-                )}
+                  )}
+                </div>
               </li>
             );
           })}

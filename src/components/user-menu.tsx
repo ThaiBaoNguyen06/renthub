@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { dashboardPath, getSession } from "@/lib/auth";
+import { Suspense } from "react";
+import { dashboardPath, getCurrentUser, getSession } from "@/lib/auth";
 import { getMessages, type Locale } from "@/lib/i18n/messages";
+import { countClientUnread } from "@/services/enquiry-service";
 import { UserIcon } from "./icons";
 import { SiteMenu } from "./site-menu";
+import { UnreadBadge } from "./unread-badge";
 
 /** Account icon + ☰ menu for the signed-in visitor. Reads the session: render inside <Suspense>. */
 export async function UserMenu({ locale }: { locale: Locale }) {
@@ -11,6 +14,7 @@ export async function UserMenu({ locale }: { locale: Locale }) {
 
   const t = getMessages(locale);
   const href = dashboardPath(session.user.role);
+  const isClient = session.user.role === "client";
   const name = session.user.name?.trim() || session.user.email || "";
   return (
     <div className="flex items-center gap-1 sm:gap-2">
@@ -18,13 +22,21 @@ export async function UserMenu({ locale }: { locale: Locale }) {
         href={href}
         aria-label={t.menu.account}
         title={name}
-        className="grid h-11 w-11 place-items-center rounded-full bg-ink text-sm font-semibold uppercase text-white transition-opacity hover:opacity-90"
+        className="relative grid h-11 w-11 place-items-center rounded-full bg-ink text-sm font-semibold uppercase text-white transition-opacity hover:opacity-90"
       >
         {name.charAt(0) || <UserIcon />}
+        {isClient && <Suspense fallback={null}><ClientUnread label={t.menu.unread} /></Suspense>}
       </Link>
-      <SiteMenu locale={locale} user={{ name, dashboardHref: href }} />
+      <SiteMenu locale={locale} user={{ name, dashboardHref: href, isClient }} />
     </div>
   );
+}
+
+/** Agents have their own number on the "Liên hệ" tab. */
+async function ClientUnread({ label }: { label: string }) {
+  const user = await getCurrentUser();
+  if (user?.role !== "client") return null;
+  return <UnreadBadge count={await countClientUnread(user)} label={label} className="absolute -right-1 -top-1" />;
 }
 
 /** Guests, and the Suspense fallback while the session loads. */

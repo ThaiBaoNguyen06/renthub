@@ -24,6 +24,20 @@ describe("claim", () => {
   });
 });
 
+describe("reject without claiming", () => {
+  it("any agent can reject a pending request, with a reason", () => {
+    expect(canTransition(req("pending"), "reject", agent, "Sai địa chỉ")).toEqual({ ok: true, to: "rejected" });
+    expect(canTransition(req("pending"), "reject", agent)).toEqual({ ok: false, error: "REASON_REQUIRED" });
+  });
+  it("not once another agent has it, and never for a host", () => {
+    expect(canTransition(req("accepted", agent.id), "reject", otherAgent, "Sai địa chỉ")).toEqual({ ok: false, error: "FORBIDDEN" });
+    expect(canTransition(req("pending"), "reject", host, "Sai địa chỉ")).toEqual({ ok: false, error: "FORBIDDEN" });
+  });
+  it("not after the host cancelled", () => {
+    expect(canTransition(req("cancelled"), "reject", agent, "Sai địa chỉ")).toEqual({ ok: false, error: "INVALID_STATUS" });
+  });
+});
+
 describe("agent review", () => {
   it("assigned agent can approve", () => {
     expect(canTransition(req("accepted", agent.id), "approve", agent)).toEqual({ ok: true, to: "approved" });

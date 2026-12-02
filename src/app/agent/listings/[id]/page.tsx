@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/action-button";
-import { DashboardShell } from "@/components/dashboard-shell";
 import { ListingStatusBadge } from "@/components/listing-status-badge";
-import { canEditListing } from "@/domain/listing";
+import { canEditListing, canEditPhotos } from "@/domain/listing";
 import { requireRole } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { MAX_IMAGES_PER_LISTING } from "@/lib/storage";
 import { getListingForAgent } from "@/services/listing-service";
 import { listWards } from "@/services/property-request-service";
 import { listingIdSchema } from "@/validators/listing";
+import { AgentShell } from "../../_components/agent-shell";
+import { listingFormValues } from "../../_components/listing-form-values";
 import { changeListingStatusAction, updateListingAction } from "../actions";
 import { ListingForm } from "./listing-form";
 import { PhotoManager } from "./photo-manager";
@@ -19,9 +20,9 @@ export const metadata: Metadata = { title: "Tin đăng", robots: { index: false 
 
 export default function AgentListingPage({ params }: PageProps<"/agent/listings/[id]">) {
   return (
-    <DashboardShell title="Tin đăng">
+    <AgentShell title="Tin đăng" active="listings">
       <AgentListing params={params} />
-    </DashboardShell>
+    </AgentShell>
   );
 }
 
@@ -33,18 +34,6 @@ async function AgentListing({ params }: { params: Promise<{ id: string }> }) {
   const [listing, wards] = await Promise.all([getListingForAgent(agent, id.data), listWards()]);
   if (!listing) notFound(); // missing or managed by another agent
 
-  const editable = canEditListing(listing.status);
-  const initial = {
-    propertyType: listing.propertyType,
-    wardId: String(listing.wardId),
-    title: listing.title,
-    street: listing.street ?? "",
-    monthlyPrice: String(listing.monthlyPrice),
-    areaSqm: listing.areaSqm?.toString() ?? "",
-    bedrooms: listing.bedrooms?.toString() ?? "",
-    bathrooms: listing.bathrooms?.toString() ?? "",
-    description: listing.description ?? "",
-  };
 
   return (
     <div className="mt-4">
@@ -71,11 +60,11 @@ async function AgentListing({ params }: { params: Promise<{ id: string }> }) {
           <ListingForm
             action={updateListingAction.bind(null, listing.id)}
             wards={wards}
-            initial={initial}
-            editable={editable}
+            initial={listingFormValues(listing)}
+            editable={canEditListing(listing.status)}
           />
         </section>
-        <PhotoManager listingId={listing.id} photos={listing.images} editable={editable} max={MAX_IMAGES_PER_LISTING} />
+        <PhotoManager listingId={listing.id} photos={listing.images} editable={canEditPhotos(listing.status)} max={MAX_IMAGES_PER_LISTING} />
       </div>
     </div>
   );
@@ -98,7 +87,7 @@ function StatusPanel({ listingId, status, missing }: { listingId: string; status
     return (
       <div className="mt-6 flex flex-wrap items-center gap-4 rounded border border-line p-4">
         <ActionButton action={act("archive")} label="Gỡ tin" variant="danger" confirmText="Gỡ tin khỏi trang công khai?" />
-        <p className="text-sm text-ink-muted">Tin đang hiển thị công khai. Muốn sửa nội dung, hãy gỡ tin rồi mở lại thành nháp.</p>
+        <p className="text-sm text-ink-muted">Tin đang hiển thị công khai. Lưu nội dung là trang công khai đổi ngay. Muốn đổi ảnh, hãy gỡ tin rồi mở lại thành nháp.</p>
       </div>
     );
   }

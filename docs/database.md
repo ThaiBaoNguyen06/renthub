@@ -14,8 +14,10 @@
 | `listings` | Public posts created by Agents from approved requests |
 | `listing_images` | Photos of a listing |
 | `enquiries` | Contact requests from Clients on published listings |
+| `enquiry_messages` | Messages between the Client and the Agent of an enquiry |
 | `saved_listings` | Listings a Client has saved |
-| `rate_limits` | Attempt counters for login / register throttling (no relations) |
+| `reports` | Problems a Client reports to the admin |
+| `rate_limits` | Attempt counters for login / register / message throttling (no relations) |
 
 ```mermaid
 erDiagram
@@ -29,6 +31,10 @@ erDiagram
   listings ||--o{ listing_images : "listing_id"
   listings ||--o{ enquiries : "listing_id"
   users ||--o{ enquiries : "client_id"
+  enquiries ||--o{ enquiry_messages : "enquiry_id"
+  users ||--o{ enquiry_messages : "sender_id"
+  users ||--o{ reports : "reporter_id"
+  listings |o--o{ reports : "listing_id"
   users ||--o{ saved_listings : "client_id"
   listings ||--o{ saved_listings : "listing_id"
 ```
@@ -50,6 +56,9 @@ erDiagram
 | `property_request_status` | `pending`, `accepted`, `needs_changes`, `approved`, `rejected`, `cancelled` |
 | `listing_status` | `draft`, `published`, `archived` |
 | `enquiry_status` | `new`, `contacted`, `closed` |
+| `furnishing` | `full`, `basic`, `none` |
+| `report_reason` | `false_info`, `scam`, `agent`, `website`, `other` |
+| `report_status` | `new`, `in_progress`, `resolved` |
 
 ## Tables
 
@@ -86,7 +95,7 @@ Seed data (inserted by a migration): **Tân Thuận, Phú Thuận, Tân Mỹ, T�
 |---|---|---|
 | `id` | uuid PK | |
 | `host_id` | uuid not null → `users.id` | Set by the server from the session |
-| `assigned_agent_id` | uuid → `users.id` | Null while `pending`; set when an Agent claims it |
+| `assigned_agent_id` | uuid → `users.id` | Null while `pending`; set when an Agent claims it or rejects it directly |
 | `status` | `property_request_status` not null, default `pending` | Changed only through the transition service |
 | `property_type` | `property_type` not null | |
 | `title` | varchar(160) not null | |
@@ -141,6 +150,11 @@ Written in the **same transaction** as the status update on `property_requests`.
 | `bathrooms` | smallint | |
 | `ward_id` | smallint not null → `wards.id` | Public location |
 | `street` | varchar(160) | Public location without house number |
+| `deposit_months` | smallint, CHECK 0–12 | Rental term, optional |
+| `min_lease_months` | smallint, CHECK 1–60 | Rental term, optional |
+| `furnishing` | `furnishing` | Rental term, optional |
+| `available_from` | date | Rental term, optional; null or a past date = available now |
+| `amenities` | text[] not null, default `'{}'` | CHECK: only the 11 keys in `src/domain/listing-features.ts` (`wifi`, `air_conditioning`, `washing_machine`, `fridge`, `kitchen`, `water_heater`, `balcony`, `elevator`, `parking`, `security`, `pets_allowed`) |
 | `published_at` | timestamptz | Set when first published |
 | `created_at`, `updated_at` | timestamptz not null | |
 
@@ -148,7 +162,7 @@ Indexes: `(status, published_at desc)`, `(ward_id)`, `(monthly_price)`.
 
 The managing Agent is **not stored** here: it is always `property_requests.assigned_agent_id` of the linked request. This avoids two places disagreeing about who owns the listing.
 
-Publishing requires: `title`, `monthly_price`, `ward_id` filled, and at least one row in `listing_images`. Checked in the service.
+Publishing requires: `title`, `monthly_price`, `ward_id` filled, and at least one row in `listing_images`. Checked in the service. Rental terms and amenities (added 2026-12-02, migration 0008) are optional and never block publishing.
 
 ### `listing_images`
 
@@ -174,6 +188,7 @@ Index: `(listing_id, sort_order)`.
 | `message` | text not null | |
 | `contact_phone` | varchar(20) | Required by the form (pre-filled from the client's profile phone) |
 | `status` | `enquiry_status` not null, default `new` | |
+| `client_last_read_id`, `agent_last_read_id` | bigint not null, default 0 | Id of the last message each side has seen. Unread = messages from the other side with a higher id |
 | `created_at`, `updated_at` | timestamptz not null | |
 
 Indexes: `(listing_id, status)`, `(client_id)`.
@@ -181,6 +196,22 @@ Indexes: `(listing_id, status)`, `(client_id)`.
 The Agent handling an enquiry is found through `listing → property_request.assigned_agent_id`.
 
 Rules in `src/domain/enquiry.ts`: transitions `new → contacted → closed` only; one open (`new`/`contacted`) enquiry per client and listing; at most 5 enquiries per client per hour. Each client's submissions are serialised with `pg_advisory_xact_lock`, so double submits cannot create duplicates. (Per-IP limiting is left for later: enquiries already require a logged-in client.)
+
+### `enquiry_messages`
+
+The conversation that follows an enquiry (spec §5). `enquiries.message` is the first message and is not copied here.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | bigint PK (identity) | Not a uuid: it is also the polling cursor and the read marker |
+| `enquiry_id` | uuid not null → `enquiries.id`, ON DELETE CASCADE | |
+| `sender_id` | uuid not null → `users.id` | Set by the server from the session. Sender = the enquiry's client → Client side, anyone else → Agent side |
+| `body` | text not null | Plain text. CHECK 1–1000 characters |
+| `created_at` | timestamptz not null | |
+
+Index: `(enquiry_id, id)`.
+
+Sending locks the enquiry row (`SELECT … FOR UPDATE`), so within one conversation ids are committed in order: a reader that has seen id N never misses a lower one. The same lock stops a message slipping into an enquiry that is being closed.
 
 ### `saved_listings`
 
@@ -192,13 +223,29 @@ Rules in `src/domain/enquiry.ts`: transitions `new → contacted → closed` onl
 
 Primary key: `(client_id, listing_id)`.
 
-### `rate_limits`
+### `reports`
 
-Fixed-window counters behind login and register throttling (architecture §5, "Abuse"). Kept in Postgres because serverless instances share no memory.
+Problems a Client reports to the admin (spec §7, migration 0010). Readable only by the reporter and admins.
 
 | Column | Type | Notes |
 |---|---|---|
-| `key` | varchar(100) PK | `<action>:<sha256 of email or IP>`, e.g. `login-email:9f2c…`. Never the raw email or IP |
+| `id` | uuid PK | |
+| `reporter_id` | uuid not null → `users.id` | Set by the server from the session |
+| `listing_id` | uuid → `listings.id` | Null for a general report; must be `published` when created |
+| `reason` | `report_reason` not null | |
+| `message` | text not null | CHECK 10–1000 characters |
+| `status` | `report_status` not null, default `new` | Changed only by admins: `new → in_progress → resolved` (`src/domain/report.ts`) |
+| `created_at`, `updated_at` | timestamptz not null | |
+
+Indexes: `(status, created_at)`, `(reporter_id)`.
+
+### `rate_limits`
+
+Fixed-window counters behind login, register and message throttling (architecture §5, "Abuse"). Kept in Postgres because serverless instances share no memory.
+
+| Column | Type | Notes |
+|---|---|---|
+| `key` | varchar(100) PK | `<action>:<sha256 of email, IP or user id>`, e.g. `login-email:9f2c…`. Never the raw email or IP |
 | `window_start` | timestamptz not null, default now() | Start of the current window |
 | `count` | integer not null, default 1 | Attempts in the current window |
 
@@ -211,6 +258,7 @@ One atomic `INSERT … ON CONFLICT (key) DO UPDATE` per attempt: the count resta
 | Host only sees own requests | Every query filters `host_id = session user` |
 | Owner / agent / status not settable by users | Service never reads these from the request body; zod input schemas exclude them |
 | Only one Agent can claim | `UPDATE property_requests SET status='accepted', assigned_agent_id=$me WHERE id=$id AND status='pending' AND assigned_agent_id IS NULL` — 0 rows updated = someone else won |
+| Only one Agent can act on a `pending` request | Direct reject uses the same condition: `SET status='rejected', assigned_agent_id=$me WHERE id=$id AND status='pending' AND assigned_agent_id IS NULL` |
 | Only the assigned Agent reviews | Update condition includes `assigned_agent_id = $me` |
 | Valid transitions only | One transition map in `services/`; update condition includes the expected current status |
 | Reason required for changes/reject | Service check + CHECK constraint on history |
@@ -218,6 +266,7 @@ One atomic `INSERT … ON CONFLICT (key) DO UPDATE` per attempt: the count resta
 | One listing per request | Unique `listings.property_request_id` |
 | Listing only from approved request | Service checks request status inside the create transaction |
 | Only published listings are public | Public queries filter `status = 'published'` |
+| Only the Client and the managing Agent see a conversation | Every message query goes through the same ownership condition as the enquiry itself |
 | Internal notes not public | Notes live only on `property_requests`; public pages read only `listings` |
 
 ## Supabase notes

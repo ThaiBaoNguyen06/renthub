@@ -36,6 +36,12 @@ export const ChevronRightIcon = ({ className = "h-4 w-4" }: IconProps) => (
 export const ArrowRightIcon = ({ className = "h-4 w-4" }: IconProps) => (
   <svg {...base} className={className}><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
 );
+export const FilterIcon = ({ className = "h-4 w-4" }: IconProps) => (
+  <svg {...base} className={className}><path d="M3 7h10M19 7h2M3 17h2M11 17h10" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" /></svg>
+);
+export const SortIcon = ({ className = "h-4 w-4" }: IconProps) => (
+  <svg {...base} className={className}><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg>
+);
 export const MenuIcon = ({ className = "h-5 w-5" }: IconProps) => (
   <svg {...base} className={className}><path d="M4 6h16M4 12h16M4 18h16" /></svg>
 );
@@ -65,6 +71,17 @@ export const ShareIcon = ({ className = "h-4 w-4" }: IconProps) => (
 );
 export const XIcon = ({ className = "h-5 w-5" }: IconProps) => (
   <svg {...base} className={className}><path d="M18 6 6 18M6 6l12 12" /></svg>
+);
+
+// Agent workspace tabs
+export const FileIcon = ({ className = "h-6 w-6" }: IconProps) => (
+  <svg {...base} className={className}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h5" /></svg>
+);
+export const ChartIcon = ({ className = "h-6 w-6" }: IconProps) => (
+  <svg {...base} className={className}><path d="M4 20h16M7 16v-5M12 16V6M17 16V9" /></svg>
+);
+export const MessageIcon = ({ className = "h-6 w-6" }: IconProps) => (
+  <svg {...base} className={className}><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M8 8h8M8 12h5" /></svg>
 );
 
 // Category icons

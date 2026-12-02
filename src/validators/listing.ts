@@ -1,7 +1,31 @@
 import { z } from "zod";
+import { AMENITIES, FURNISHINGS } from "@/domain/listing-features";
 import { propertyRequestSchema } from "./property-request";
 
 const blankToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
+
+/** Optional whole number in [min, max]; a blank field means "not set". Same ranges as the DB CHECKs. */
+const monthsInRange = (min: number, max: number, label: string) =>
+  z.preprocess(
+    (v) => (blankToNull(v) == null ? null : Number(v)),
+    z.number(`${label} phải là số`).int(`${label} phải là số nguyên`)
+      .min(min, `${label} từ ${min} đến ${max} tháng`).max(max, `${label} từ ${min} đến ${max} tháng`)
+      .nullable(),
+  );
+
+/** Rental terms and amenities (spec §4): all optional, none needed to publish. */
+export const rentalTermsSchema = z.object({
+  depositMonths: monthsInRange(0, 12, "Tiền cọc"),
+  minLeaseMonths: monthsInRange(1, 60, "Thời hạn thuê tối thiểu"),
+  // Blank or missing (e.g. an older form) both mean "not set".
+  furnishing: z.preprocess((v) => blankToNull(v) ?? null, z.enum(FURNISHINGS, "Nội thất không hợp lệ").nullable()),
+  availableFrom: z.preprocess((v) => blankToNull(v) ?? null, z.iso.date("Ngày dọn vào không hợp lệ").nullable()),
+  // A form sends one value per ticked checkbox: none → undefined, one → string, several → array.
+  amenities: z.preprocess(
+    (v) => (v == null ? [] : Array.isArray(v) ? v : [v]),
+    z.array(z.enum(AMENITIES, "Tiện ích không hợp lệ")).transform((list) => [...new Set(list)]),
+  ),
+});
 
 /**
  * What an Agent may edit on a listing. Reuses the Host form rules for shared fields.
@@ -25,7 +49,11 @@ export const listingSchema = propertyRequestSchema
         .refine((s) => !/^\s*\d/.test(s), "Chỉ nhập tên đường, không nhập số nhà")
         .nullable().default(null),
     ),
-  });
+  })
+  .extend(rentalTermsSchema.shape);
+
+/** Price page: one field, same rules as the full form. */
+export const listingPriceSchema = listingSchema.pick({ monthlyPrice: true });
 
 export type ListingInput = z.infer<typeof listingSchema>;
 

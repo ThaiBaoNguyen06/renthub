@@ -21,6 +21,21 @@ export function nextEnquiryAction(status: EnquiryStatus): EnquiryAction | null {
   return (Object.keys(ENQUIRY_TRANSITIONS) as EnquiryAction[]).find((a) => ENQUIRY_TRANSITIONS[a].from === status) ?? null;
 }
 
+// ---------- Messages (spec §5) ----------
+
+export const MESSAGE_MAX_LENGTH = 1000;
+
+/**
+ * What sending a message does to the enquiry: closed is read-only, and the Agent's
+ * first reply counts as "contacted" (same transition as the button).
+ */
+export function messageEffect(status: EnquiryStatus, side: "client" | "agent"):
+  | { ok: true; action: EnquiryAction | null }
+  | { ok: false } {
+  if (status === "closed") return { ok: false };
+  return { ok: true, action: side === "agent" && status === "new" ? "mark_contacted" : null };
+}
+
 // ---------- Anti-spam (architecture §5: rate-limit enquiry submission) ----------
 
 export const ENQUIRY_LIMIT_PER_HOUR = 5;

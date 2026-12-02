@@ -1,8 +1,11 @@
 import { sql } from "drizzle-orm";
 import {
   bigint, boolean, check, index, integer, pgEnum, pgTable, primaryKey,
-  smallint, text, timestamp, uuid, varchar,
+  date, smallint, text, timestamp, uuid, varchar,
 } from "drizzle-orm/pg-core";
+// Relative import: drizzle-kit loads this file without the "@/" path alias.
+import { AMENITIES, FURNISHINGS } from "../domain/listing-features";
+import { REPORT_REASONS, REPORT_STATUSES } from "../domain/report";
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -39,6 +42,9 @@ export const propertyRequestStatus = pgEnum("property_request_status",
   ["pending", "accepted", "needs_changes", "approved", "rejected", "cancelled"]);
 export const listingStatus = pgEnum("listing_status", ["draft", "published", "archived"]);
 export const enquiryStatus = pgEnum("enquiry_status", ["new", "contacted", "closed"]);
+export const furnishing = pgEnum("furnishing", FURNISHINGS);
+export const reportReason = pgEnum("report_reason", REPORT_REASONS);
+export const reportStatus = pgEnum("report_status", REPORT_STATUSES);
 
 // ---------- Hồ sơ của Host ----------
 export const propertyRequests = pgTable("property_requests", {
@@ -99,6 +105,12 @@ export const listings = pgTable("listings", {
   bathrooms: smallint("bathrooms"),
   wardId: smallint("ward_id").notNull().references(() => wards.id),
   street: varchar("street", { length: 160 }),   // tên đường, KHÔNG có số nhà
+  // Điều kiện thuê + tiện ích (spec §4, 2026-12-02): đều không bắt buộc, không chặn việc đăng tin
+  depositMonths: smallint("deposit_months"),
+  minLeaseMonths: smallint("min_lease_months"),
+  furnishing: furnishing("furnishing"),
+  availableFrom: date("available_from", { mode: "string" }), // "YYYY-MM-DD"
+  amenities: text("amenities").array().notNull().default(sql`'{}'::text[]`),
   publishedAt: timestamp("published_at", { withTimezone: true }),
   ...timestamps,
 }, (t) => [
@@ -106,6 +118,10 @@ export const listings = pgTable("listings", {
   index("listings_ward_idx").on(t.wardId),
   index("listings_price_idx").on(t.monthlyPrice),
   check("listings_price_positive", sql`${t.monthlyPrice} > 0`),
+  check("listings_deposit_months_range", sql`${t.depositMonths} between 0 and 12`),
+  check("listings_min_lease_months_range", sql`${t.minLeaseMonths} between 1 and 60`),
+  check("listings_amenities_known",
+    sql`${t.amenities} <@ ARRAY[${sql.raw(AMENITIES.map((a) => `'${a}'`).join(", "))}]::text[]`),
 ]).enableRLS();
 
 // ---------- Ảnh của tin đăng ----------
@@ -126,10 +142,26 @@ export const enquiries = pgTable("enquiries", {
   message: text("message").notNull(),
   contactPhone: varchar("contact_phone", { length: 20 }),
   status: enquiryStatus("status").notNull().default("new"),
+  // Tin nhắn cuối cùng mỗi bên đã xem (0 = chưa xem tin nào)
+  clientLastReadId: bigint("client_last_read_id", { mode: "number" }).notNull().default(0),
+  agentLastReadId: bigint("agent_last_read_id", { mode: "number" }).notNull().default(0),
   ...timestamps,
 }, (t) => [
   index("enquiries_listing_status_idx").on(t.listingId, t.status),
   index("enquiries_client_idx").on(t.clientId),
+]).enableRLS();
+
+// ---------- Tin nhắn giữa Client và Agent (spec §5) ----------
+export const enquiryMessages = pgTable("enquiry_messages", {
+  // Số tăng dần, không phải uuid: dùng luôn làm mốc "đã xem tới đâu"
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  enquiryId: uuid("enquiry_id").notNull().references(() => enquiries.id, { onDelete: "cascade" }),
+  senderId: uuid("sender_id").notNull().references(() => users.id),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index("enquiry_messages_enquiry_idx").on(t.enquiryId, t.id),
+  check("enquiry_messages_body_length", sql`char_length(${t.body}) between 1 and 1000`),
 ]).enableRLS();
 
 // ---------- Tin đã lưu ----------
@@ -140,6 +172,21 @@ export const savedListings = pgTable("saved_listings", {
 }, (t) => [
   // Khóa chính gồm 2 cột: một client không thể lưu cùng một tin 2 lần
   primaryKey({ columns: [t.clientId, t.listingId] }),
+]).enableRLS();
+
+// ---------- Báo cáo của Client gửi admin (spec §7) ----------
+export const reports = pgTable("reports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  reporterId: uuid("reporter_id").notNull().references(() => users.id),
+  listingId: uuid("listing_id").references(() => listings.id), // null = không gắn với tin nào
+  reason: reportReason("reason").notNull(),
+  message: text("message").notNull(),
+  status: reportStatus("status").notNull().default("new"),
+  ...timestamps,
+}, (t) => [
+  index("reports_status_created_idx").on(t.status, t.createdAt),
+  index("reports_reporter_idx").on(t.reporterId),
+  check("reports_message_length", sql`char_length(${t.message}) between 10 and 1000`),
 ]).enableRLS();
 
 // ---------- Rate limiting (login / register throttling) ----------

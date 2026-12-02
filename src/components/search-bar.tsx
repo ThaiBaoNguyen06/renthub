@@ -2,9 +2,11 @@ import { getWards } from "@/db/queries/public-listings";
 import { PRICE_RANGES, PROPERTY_TYPES, type SearchFilters } from "@/lib/search-params";
 import { DEFAULT_LOCALE, getMessages, type Locale } from "@/lib/i18n/messages";
 import { SearchIcon } from "./icons";
+import { SearchTools } from "./search-tools";
 
 // Plain GET form: works without JavaScript and produces a shareable URL.
-// /thue-nha-quan-7 reads ?phuong=&loai=&gia= (see src/lib/search-params.ts).
+// /thue-nha-quan-7 reads ?phuong=&loai=&gia=… (see src/lib/search-params.ts).
+// The filter and sort menus below the bar are part of the same form.
 // Wards come from a cached query, so this stays cheap on every page.
 export async function SearchBar({ current, locale = DEFAULT_LOCALE }: { current?: Partial<SearchFilters>; locale?: Locale }) {
   const wards = await getWards();
@@ -13,11 +15,15 @@ export async function SearchBar({ current, locale = DEFAULT_LOCALE }: { current?
   const prices = getMessages(locale).priceRanges;
   return (
     <form
+      // The fields are uncontrolled: a new URL (chip link, back button) must reset them.
+      key={JSON.stringify(current ?? {})}
       action="/thue-nha-quan-7"
       method="get"
       role="search"
-      className="mx-auto flex w-full max-w-3xl flex-col gap-1 rounded-3xl border border-line bg-white p-2 shadow-pill sm:flex-row sm:items-center sm:gap-0 sm:rounded-full"
+      noValidate
+      className="mx-auto w-full max-w-3xl"
     >
+      <div className="flex w-full flex-col gap-1 rounded-3xl border border-line bg-white p-2 shadow-pill sm:flex-row sm:items-center sm:gap-0 sm:rounded-full">
       <Field label={t.area} name="phuong" placeholder={t.allWards} value={current?.wardSlug}>
         {wards.map((w) => (
           <option key={w.slug} value={w.slug}>{w.name}</option>
@@ -42,6 +48,8 @@ export async function SearchBar({ current, locale = DEFAULT_LOCALE }: { current?
         <SearchIcon />
         <span className="sm:sr-only md:not-sr-only">{t.submit}</span>
       </button>
+      </div>
+      <SearchTools current={current} locale={locale} />
     </form>
   );
 }

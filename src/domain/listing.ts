@@ -11,8 +11,15 @@ export const LISTING_TRANSITIONS: Record<ListingAction, { from: ListingStatus; t
   reopen:  { from: "archived", to: "draft" }, // edit, then publish again
 };
 
-/** Content is edited in draft only, so the public never sees half-finished changes. */
+/** Content may be edited in these statuses. On a published listing the change is public at once (spec §4). */
+export const EDITABLE_LISTING_STATUSES: readonly ListingStatus[] = ["draft", "published"];
+
 export function canEditListing(status: ListingStatus) {
+  return EDITABLE_LISTING_STATUSES.includes(status);
+}
+
+/** Photos change in draft only, so a published listing always keeps at least one. */
+export function canEditPhotos(status: ListingStatus) {
   return status === "draft";
 }
 

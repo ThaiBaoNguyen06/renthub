@@ -6,14 +6,15 @@
 // Caching: every function is "use cache" with tags. Agent actions call updateTag() on
 // publish / archive / edit, so public pages refresh right away (see src/lib/cache-tags.ts).
 import "server-only";
-import { and, asc, count, desc, eq, gte, inArray, lt, ne, sql, type SQL } from "drizzle-orm";
+import { and, arrayContains, asc, count, desc, eq, gte, inArray, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db/client";
+import { AMENITIES, type Amenity, type RentalTerms } from "@/domain/listing-features";
 import { listingImages, listings, wards } from "@/db/schema";
 import { TAGS } from "@/lib/cache-tags";
 import { listingImageUrl } from "@/lib/image-url";
 import { idSuffix } from "@/lib/slug";
-import { PAGE_SIZE, priceBounds, type PropertyType, type SearchFilters } from "@/lib/search-params";
+import { areaBounds, PAGE_SIZE, priceBounds, type PropertyType, type SearchFilters } from "@/lib/search-params";
 
 const PREVIEW_PHOTOS = 5;
 
@@ -85,7 +86,15 @@ export async function getWardBySlug(slug: string) {
 
 // ---------- Lists ----------
 
-/** Filtered, paginated published listings, newest first. */
+const newestFirst = [desc(listings.publishedAt), desc(listings.id)];
+// Equal prices / sizes fall back to newest first, so pages never repeat or skip a listing.
+const ORDER_BY = {
+  "price-asc": [asc(listings.monthlyPrice), ...newestFirst],
+  "price-desc": [desc(listings.monthlyPrice), ...newestFirst],
+  "area-desc": [sql`${listings.areaSqm} desc nulls last`, ...newestFirst],
+};
+
+/** Filtered, paginated published listings, newest first unless `sort` says otherwise. */
 export async function searchListings(f: SearchFilters, pageSize = PAGE_SIZE) {
   "use cache";
   cacheTag(TAGS.listings);
@@ -98,11 +107,19 @@ export async function searchListings(f: SearchFilters, pageSize = PAGE_SIZE) {
   if (min !== null) where.push(gte(listings.monthlyPrice, min));
   if (max !== null) where.push(lt(listings.monthlyPrice, max));
   if (f.minBedrooms) where.push(gte(listings.bedrooms, f.minBedrooms));
+  // Optional fields: a listing that leaves one empty does not match a filter on it…
+  const area = areaBounds(f.areaRange);
+  if (area.min !== null) where.push(gte(listings.areaSqm, area.min));
+  if (area.max !== null) where.push(lt(listings.areaSqm, area.max));
+  if (f.furnishing) where.push(eq(listings.furnishing, f.furnishing));
+  if (f.amenities) where.push(arrayContains(listings.amenities, f.amenities));
+  // …except the move-in date, where empty means "available now".
+  if (f.availableBy) where.push(or(isNull(listings.availableFrom), lte(listings.availableFrom, f.availableBy))!);
 
   const [rows, [{ total }]] = await Promise.all([
     db.select(cardColumns).from(listings).innerJoin(wards, eq(wards.id, listings.wardId))
       .where(and(...where))
-      .orderBy(desc(listings.publishedAt), desc(listings.id))
+      .orderBy(...(f.sort ? ORDER_BY[f.sort] : newestFirst))
       .limit(pageSize)
       .offset((f.page - 1) * pageSize),
     db.select({ total: count() }).from(listings).innerJoin(wards, eq(wards.id, listings.wardId)).where(and(...where)),
@@ -155,12 +172,14 @@ export type ListingLookup =
   | { kind: "archived"; title: string; wardId: number; wardName: string; wardSlug: string; type: PropertyType; id: string }
   | { kind: "missing" };
 
-export type PublicListingDetail = Omit<PublicListingCard, "images"> & {
+export type PublicListingDetail = Omit<PublicListingCard, "images"> & RentalTerms & {
   description: string | null;
   wardId: number;
   updatedAt: Date;
   images: string[];
 };
+
+const isAmenity = (a: string): a is Amenity => (AMENITIES as readonly string[]).includes(a);
 
 /**
  * Find a listing by URL slug. The exact slug is tried first; otherwise the 6-char id suffix
@@ -197,7 +216,11 @@ export async function getListingBySlug(slug: string): Promise<ListingLookup> {
 
   cacheTag(TAGS.listing(match.id));
   const [row] = await db
-    .select({ ...baseColumns, description: listings.description, wardId: listings.wardId, updatedAt: listings.updatedAt })
+    .select({
+      ...baseColumns, description: listings.description, wardId: listings.wardId, updatedAt: listings.updatedAt,
+      depositMonths: listings.depositMonths, minLeaseMonths: listings.minLeaseMonths,
+      furnishing: listings.furnishing, availableFrom: listings.availableFrom, amenities: listings.amenities,
+    })
     .from(listings)
     .innerJoin(wards, eq(wards.id, listings.wardId))
     .where(and(eq(listings.id, match.id), published))
@@ -208,7 +231,14 @@ export async function getListingBySlug(slug: string): Promise<ListingLookup> {
     .where(eq(listingImages.listingId, match.id))
     .orderBy(asc(listingImages.sortOrder), asc(listingImages.createdAt));
 
-  return { kind: "published", listing: { ...row, images: images.map((i) => listingImageUrl(i.path)) } };
+  return {
+    kind: "published",
+    listing: {
+      ...row,
+      amenities: row.amenities.filter(isAmenity), // the DB CHECK allows only these keys; this narrows the type
+      images: images.map((i) => listingImageUrl(i.path)),
+    },
+  };
 }
 
 // ---------- Build-time / sitemap ----------

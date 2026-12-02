@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, inArray, max, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { listingImages, listings, propertyRequests, wards } from "@/db/schema";
-import { canEditListing, canTransitionListing, missingForPublish, type ListingAction } from "@/domain/listing";
+import {
+  canEditListing, canEditPhotos, canTransitionListing, EDITABLE_LISTING_STATUSES, missingForPublish, type ListingAction,
+} from "@/domain/listing";
 import type { Actor } from "@/domain/property-request";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { listingImageUrl } from "@/lib/image-url";
@@ -39,12 +41,28 @@ async function loadManaged(actor: Actor, listingId: string) {
   return row;
 }
 
-async function loadEditable(actor: Actor, listingId: string) {
+async function loadPhotoEditable(actor: Actor, listingId: string) {
   const row = await loadManaged(actor, listingId);
-  if (!canEditListing(row.status)) {
-    throw new ConflictError("Chỉ sửa được tin ở trạng thái nháp. Hãy gỡ tin và mở lại để sửa.");
+  if (!canEditPhotos(row.status)) {
+    throw new ConflictError("Chỉ đổi ảnh được khi tin ở trạng thái nháp. Hãy gỡ tin và mở lại để đổi ảnh.");
   }
-  return row;
+}
+
+/**
+ * The one path for content edits. The WHERE repeats the status rule, so archiving in between
+ * makes this a no-op. Returns whether the change is already public (the caller refreshes the cache).
+ */
+async function saveContent(actor: Actor, listingId: string, values: Partial<ListingInput> & { slug?: string }) {
+  const row = await loadManaged(actor, listingId);
+  if (!canEditListing(row.status)) throw new ConflictError("Tin đã gỡ. Hãy mở lại thành nháp để sửa.");
+
+  const [updated] = await db
+    .update(listings)
+    .set(values)
+    .where(and(eq(listings.id, listingId), inArray(listings.status, [...EDITABLE_LISTING_STATUSES]), managedBy(actor)))
+    .returning({ status: listings.status });
+  if (!updated) throw new ConflictError("Tin đăng đã thay đổi, vui lòng tải lại trang");
+  return { isPublic: updated.status === "published" };
 }
 
 function isUniqueViolation(e: unknown) {
@@ -97,16 +115,15 @@ export async function createListingFromRequest(actor: Actor, requestId: string) 
 }
 
 export async function updateListing(actor: Actor, listingId: string, input: ListingInput) {
-  await loadEditable(actor, listingId);
   const [ward] = await db.select({ id: wards.id }).from(wards).where(eq(wards.id, input.wardId)).limit(1);
   if (!ward) throw new ValidationError("Phường không hợp lệ");
 
-  const updated = await db
-    .update(listings)
-    .set({ ...input, slug: listingSlug(input.title, listingId) })
-    .where(and(eq(listings.id, listingId), eq(listings.status, "draft"), managedBy(actor)))
-    .returning({ id: listings.id });
-  if (updated.length === 0) throw new ConflictError("Tin đăng đã thay đổi, vui lòng tải lại trang");
+  return saveContent(actor, listingId, { ...input, slug: listingSlug(input.title, listingId) });
+}
+
+/** Price only, for the price page. */
+export function updateListingPrice(actor: Actor, listingId: string, monthlyPrice: number) {
+  return saveContent(actor, listingId, { monthlyPrice });
 }
 
 // ---------- Status (one path for every transition) ----------
@@ -137,7 +154,7 @@ export async function changeListingStatus(actor: Actor, listingId: string, actio
 
 /** Step 1: a signed URL for one file. The path is chosen here, never by the browser. */
 export async function requestImageUpload(actor: Actor, listingId: string, contentType: keyof typeof IMAGE_TYPES) {
-  await loadEditable(actor, listingId);
+  await loadPhotoEditable(actor, listingId);
   const [{ n }] = await db.select({ n: count() }).from(listingImages).where(eq(listingImages.listingId, listingId));
   if (n >= MAX_IMAGES_PER_LISTING) throw new ValidationError(`Tối đa ${MAX_IMAGES_PER_LISTING} ảnh cho một tin`);
 
@@ -149,7 +166,7 @@ const PATH_PATTERN = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
 
 /** Step 3: the browser says the PUT succeeded; we check the file really is there, then record it. */
 export async function confirmImage(actor: Actor, listingId: string, path: string) {
-  await loadEditable(actor, listingId);
+  await loadPhotoEditable(actor, listingId);
   if (!PATH_PATTERN.test(path) || !path.startsWith(`${listingId}/`)) throw new ValidationError("Đường dẫn ảnh không hợp lệ");
   if (!(await fileExists(path))) throw new ValidationError("Không tìm thấy ảnh vừa tải lên, vui lòng thử lại");
 
@@ -168,7 +185,7 @@ export async function confirmImage(actor: Actor, listingId: string, path: string
 }
 
 export async function deleteImage(actor: Actor, listingId: string, imageId: string) {
-  await loadEditable(actor, listingId);
+  await loadPhotoEditable(actor, listingId);
   const deleted = await db
     .delete(listingImages)
     .where(and(eq(listingImages.id, imageId), eq(listingImages.listingId, listingId)))
@@ -179,7 +196,7 @@ export async function deleteImage(actor: Actor, listingId: string, imageId: stri
 
 /** New order = the full list of this listing's photo ids; the first one is the cover. */
 export async function reorderImages(actor: Actor, listingId: string, imageIds: string[]) {
-  await loadEditable(actor, listingId);
+  await loadPhotoEditable(actor, listingId);
   await db.transaction(async (tx) => {
     const current = await tx.select({ id: listingImages.id }).from(listingImages)
       .where(eq(listingImages.listingId, listingId));
@@ -208,7 +225,11 @@ export function listMyListings(actor: Actor) {
       title: listings.title,
       slug: listings.slug,
       status: listings.status,
+      propertyRequestId: listings.propertyRequestId,
+      propertyType: listings.propertyType,
       monthlyPrice: listings.monthlyPrice,
+      areaSqm: listings.areaSqm,
+      bedrooms: listings.bedrooms,
       wardName: wards.name,
       updatedAt: listings.updatedAt,
       coverPath: cover,
@@ -237,6 +258,11 @@ export async function getListingForAgent(actor: Actor, listingId: string) {
       wardId: listings.wardId,
       wardName: wards.name,
       street: listings.street,
+      depositMonths: listings.depositMonths,
+      minLeaseMonths: listings.minLeaseMonths,
+      furnishing: listings.furnishing,
+      availableFrom: listings.availableFrom,
+      amenities: listings.amenities,
       publishedAt: listings.publishedAt,
       updatedAt: listings.updatedAt,
     })
@@ -251,7 +277,7 @@ export async function getListingForAgent(actor: Actor, listingId: string) {
     .from(listingImages)
     .where(eq(listingImages.listingId, listingId))
     .orderBy(asc(listingImages.sortOrder), asc(listingImages.createdAt)))
-    .map((img) => ({ id: img.id, url: listingImageUrl(img.storagePath) }));
+    .map((img) => ({ id: img.id, path: img.storagePath, url: listingImageUrl(img.storagePath) }));
 
   return {
     ...listing,

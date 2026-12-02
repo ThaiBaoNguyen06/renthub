@@ -57,6 +57,27 @@
       "when": 1796050708968,
       "tag": "0007_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796136071715,
+      "tag": "0008_listing_terms_amenities",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796206632746,
+      "tag": "0009_enquiry_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796207462571,
+      "tag": "0010_reports",
+      "breakpoints": true
     }
   ]
 }

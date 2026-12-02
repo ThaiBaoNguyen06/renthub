@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MESSAGE_MAX_LENGTH } from "@/domain/enquiry";
 
 /**
  * What a Client types. listing_id comes from the page URL (bound on the server),
@@ -13,3 +14,10 @@ export const enquirySchema = z.object({
 export type EnquiryInput = z.infer<typeof enquirySchema>;
 
 export const enquiryIdSchema = z.uuid();
+
+export const messageBodySchema = z.string().trim()
+  .min(1, "Bạn chưa nhập tin nhắn")
+  .max(MESSAGE_MAX_LENGTH, `Tin nhắn tối đa ${MESSAGE_MAX_LENGTH} ký tự`);
+
+/** Poll: "I have seen everything up to this id, send me what is newer". */
+export const messagePollSchema = z.object({ after: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER) });

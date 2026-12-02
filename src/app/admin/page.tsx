@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
+import { UnreadBadge } from "@/components/unread-badge";
 import { requireRole } from "@/lib/auth";
+import { countReports } from "@/services/report-service";
 import { listAgents } from "@/services/user-service";
 import { CreateAgentForm } from "./create-agent-form";
 
@@ -15,10 +18,15 @@ export default function AdminPage() {
 }
 
 async function AdminContent() {
-  await requireRole("admin");
-  const agents = await listAgents();
+  const admin = await requireRole("admin");
+  const [agents, reports] = await Promise.all([listAgents(), countReports(admin)]);
 
   return (
+    <>
+    <Link href="/admin/reports" className="mt-4 inline-flex items-center gap-2 rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">
+      Báo cáo từ người thuê →
+      <UnreadBadge count={reports.new} label="báo cáo mới" />
+    </Link>
     <div className="mt-6 grid gap-10 md:grid-cols-2">
       <section>
         <h2 className="text-lg font-semibold">Tạo tài khoản môi giới</h2>
@@ -41,5 +49,6 @@ async function AdminContent() {
         </ul>
       </section>
     </div>
+    </>
   );
 }

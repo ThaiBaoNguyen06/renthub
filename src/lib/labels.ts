@@ -1,5 +1,34 @@
 // Vietnamese labels shown in the UI.
+import type { EnquiryAction } from "@/domain/enquiry";
+import type { Amenity, Furnishing } from "@/domain/listing-features";
 import type { RequestStatus } from "@/domain/property-request";
+import type { ReportAction, ReportReason, ReportStatus } from "@/domain/report";
+
+/** Agent listing form. The public page has its own vi/en labels in src/lib/i18n/messages.ts. */
+export const AMENITY_LABEL: Record<Amenity, string> = {
+  wifi: "Wi-Fi",
+  air_conditioning: "Máy lạnh",
+  washing_machine: "Máy giặt",
+  fridge: "Tủ lạnh",
+  kitchen: "Bếp nấu ăn",
+  water_heater: "Máy nước nóng",
+  balcony: "Ban công",
+  elevator: "Thang máy",
+  parking: "Chỗ để xe",
+  security: "Bảo vệ 24/7",
+  pets_allowed: "Cho nuôi thú cưng",
+};
+
+export const FURNISHING_LABEL: Record<Furnishing, string> = {
+  full: "Đầy đủ",
+  basic: "Cơ bản",
+  none: "Không nội thất",
+};
+
+export const ENQUIRY_ACTION_LABEL: Record<EnquiryAction, string> = {
+  mark_contacted: "Đánh dấu đã liên hệ",
+  close: "Đóng yêu cầu",
+};
 
 export const PROPERTY_TYPE_LABEL = {
   apartment: "Căn hộ",
@@ -51,3 +80,28 @@ export const ENQUIRY_STATUS_STYLE = {
   contacted: "bg-green-50 text-green-700",
   closed: "bg-slate-100 text-slate-500",
 } as const;
+
+export const REPORT_REASON_LABEL: Record<ReportReason, string> = {
+  false_info: "Tin đăng sai sự thật",
+  scam: "Nghi ngờ lừa đảo",
+  agent: "Vấn đề với môi giới",
+  website: "Lỗi website",
+  other: "Khác",
+};
+
+export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
+  new: "Mới",
+  in_progress: "Đang xử lý",
+  resolved: "Đã xong",
+};
+
+export const REPORT_STATUS_STYLE: Record<ReportStatus, string> = {
+  new: "bg-blue-50 text-blue-700",
+  in_progress: "bg-amber-50 text-amber-800",
+  resolved: "bg-green-50 text-green-700",
+};
+
+export const REPORT_ACTION_LABEL: Record<ReportAction, string> = {
+  start: "Bắt đầu xử lý",
+  resolve: "Đánh dấu đã xong",
+};

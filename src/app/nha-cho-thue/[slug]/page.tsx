@@ -14,7 +14,6 @@ import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { AMENITIES, type RentalTerms } from "@/domain/listing-features";
 import { formatDate, formatPriceVnd } from "@/lib/format";
 import { PROPERTY_TYPE_LABEL } from "@/lib/labels";
 import { formatPrice, getMessages, type Locale } from "@/lib/i18n/messages";
@@ -23,6 +22,7 @@ import type { PropertyType } from "@/lib/search-params";
 import { breadcrumbLd, listingLd, listingPath, truncate } from "@/lib/seo";
 import { idSuffix } from "@/lib/slug";
 import { EnquiryBox, LoginPrompt } from "./enquiry-box";
+import { ReportLink } from "./report-link";
 
 // Listing detail (architecture §6.1, §6.5):
 //   published → 200, indexable · old slug → 301 to the current one
@@ -102,17 +102,16 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
     { name: listing.title, path: listingPath(listing.slug) },
   ];
 
-  // Rental terms and amenities arrive with the listings migration that adds them (domain/listing-features.ts).
-  // Until then these fields are absent and their sections stay hidden.
-  const extra = listing as typeof listing & Partial<RentalTerms>;
-  const amenities = (extra.amenities ?? []).filter((a) => (AMENITIES as readonly string[]).includes(a));
+  // Rental terms and amenities (migration 0008): all optional, empty ones are hidden.
+  const extra = listing;
+  const amenities = listing.amenities;
   const dateLang = locale === "en" ? "en-GB" : "vi-VN";
   const code = `RH-${idSuffix(listing.id).toUpperCase()}`;
   const terms = [
     extra.depositMonths != null && { label: t.detail.deposit, value: t.detail.months(extra.depositMonths) },
     extra.minLeaseMonths != null && { label: t.detail.minLease, value: t.detail.months(extra.minLeaseMonths) },
     extra.furnishing && { label: t.detail.furnishing, value: t.detail.furnishings[extra.furnishing] },
-    extra.availableFrom !== undefined && { label: t.detail.availableFrom, value: availableLabel(extra.availableFrom, dateLang, t.detail.availableNow) },
+    extra.availableFrom && { label: t.detail.availableFrom, value: availableLabel(extra.availableFrom, dateLang, t.detail.availableNow) },
   ].filter((x): x is { label: string; value: string } => Boolean(x));
 
   return (
@@ -231,6 +230,9 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
                 <dd className="mt-0.5 font-semibold">{formatDate(new Date(listing.updatedAt), dateLang)}</dd>
               </div>
             </dl>
+            <Suspense fallback={null}>
+              <ReportLink slug={listing.slug} label={t.detail.report} />
+            </Suspense>
           </Section>
         </div>
 

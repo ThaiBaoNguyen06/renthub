@@ -6,15 +6,15 @@ import type { FormState } from "../actions";
 type FormAction = (prev: FormState, formData: FormData) => Promise<FormState>;
 
 /** Textarea + button for "request changes" / "reject": a reason is required. */
-export function ReasonForm({ action, label, placeholder, danger }: {
-  action: FormAction; label: string; placeholder: string; danger?: boolean;
+export function ReasonForm({ action, label, placeholder, danger, autoFocus }: {
+  action: FormAction; label: string; placeholder: string; danger?: boolean; autoFocus?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   return (
     <form action={formAction} className="rounded border border-line p-4">
       <label className="block">
         <span className="text-sm font-semibold">{label}</span>
-        <textarea name="reason" rows={3} required minLength={5} placeholder={placeholder} className="mt-1 w-full rounded border border-line px-3 py-2 text-sm" />
+        <textarea name="reason" autoFocus={autoFocus} rows={3} required minLength={5} placeholder={placeholder} className="mt-1 w-full rounded border border-line px-3 py-2 text-sm" />
       </label>
       {state.error && <p role="alert" className="mt-1 text-sm text-red-600">{state.error}</p>}
       <button

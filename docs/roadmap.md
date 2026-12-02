@@ -84,6 +84,8 @@ gantt
 - [x] Queue page: `pending` requests
 - [x] Claim with conditional update; conflict message if already claimed
 - [x] My requests: request changes (reason required), approve, reject (reason required)
+- [x] Reject a `pending` request without claiming it first (spec §3, added 2026-12-02)
+- [x] Agent workspace in the homepage style: overview, requests, prices; edit published listings and prices in place (spec §4, 2026-12-02)
 - [x] Host resubmit → back to `accepted` with the same Agent
 - [x] Internal agent notes
 - [ ] Tests: two agents claim at once → exactly one wins; non-assigned agent cannot review (verified by a manual HTTP script incl. 8 concurrent claims; automate later)
@@ -106,6 +108,7 @@ gantt
 - [ ] Design system pass (use `/ui-ux-pro-max` for palette/typography; mobile first)
 - [x] Home page: hero search, latest listings, ward links
 - [x] Search `/thue-nha-quan-7` with filters (ward, type, price, bedrooms), pagination
+- [x] Filter menu (bedrooms, area, furnishing, amenities, move-in date) and sort menu under the search bar (2026-12-02)
 - [x] Ward pages `/thue-nha-quan-7/[ward]`
 - [x] Listing detail `/nha-cho-thue/[slug]`: gallery, facts, description, enquiry CTA, similar listings
 - [x] `generateMetadata`, canonical, Open Graph on every public page
@@ -124,6 +127,8 @@ gantt
 - [x] Client: my enquiries
 - [x] Agent: enquiries inbox for own listings; `new → contacted → closed`
 - [x] Tests: client sees only own enquiries; agent only enquiries on own listings
+- [x] Client–Agent messages on each enquiry, unread counts (spec §5 "Messages", added 2026-12-02; migration 0009)
+- [x] Client reports to the admin, admin report list (spec §7, added 2026-12-02; migration 0010)
 
 **Done when:** the full spec §6 flow works manually.
 

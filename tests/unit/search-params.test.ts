@@ -19,6 +19,28 @@ describe("parseSearchFilters", () => {
   });
 });
 
+describe("extra filters and sort", () => {
+  const query = { phong: "2", "dien-tich": "50-80", "noi-that": "full", "tien-ich": ["parking", "castle", "wifi"], "don-vao": "2026-12-15", "sap-xep": "price-asc" };
+
+  it("reads them, drops unknown amenities and keeps a fixed order", () => {
+    expect(parseSearchFilters(query)).toEqual({
+      minBedrooms: 2, areaRange: "50-80", furnishing: "full", amenities: ["wifi", "parking"], availableBy: "2026-12-15", sort: "price-asc", page: 1,
+    });
+    expect(parseSearchFilters({ "tien-ich": "wifi" }).amenities).toEqual(["wifi"]);
+  });
+
+  it("ignores junk", () => {
+    expect(parseSearchFilters({ "dien-tich": "1-2", "noi-that": "x", "tien-ich": "x", "don-vao": "2026-02-31", "sap-xep": "x" })).toEqual({ page: 1 });
+  });
+
+  it("survives a round trip through the URL and is never indexed", () => {
+    expect(searchHref(parseSearchFilters(query)))
+      .toBe("/thue-nha-quan-7?phong=2&dien-tich=50-80&noi-that=full&tien-ich=wifi&tien-ich=parking&don-vao=2026-12-15&sap-xep=price-asc");
+    expect(isIndexable({ sort: "price-asc", page: 1 })).toBe(false);
+    expect(isIndexable({ amenities: ["wifi"], page: 1 })).toBe(false);
+  });
+});
+
 describe("searchHref", () => {
   it("puts the ward in the path and the rest in the query", () => {
     expect(searchHref({ wardSlug: "tan-my", type: "house", priceRange: "5-10", page: 2 }))
