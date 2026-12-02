@@ -63,6 +63,7 @@ pending ──claim──▶ accepted ──approve──▶ approved
 ### Mandatory rules
 
 - A Host can only view and act on their own requests.
+- A Host can submit at most 10 new requests in 24 hours (added 2026-12-02, confirmed by the project owner).
 - A Host can only edit content while the status is `pending` or `needs_changes`.
 - A Host can cancel while the status is `pending`, `accepted` or `needs_changes`. Final statuses cannot be cancelled.
 - Only the Agent who claimed a request can review it.

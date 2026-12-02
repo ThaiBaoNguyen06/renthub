@@ -1,5 +1,6 @@
 import { getCurrentUser } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
+import { hit, LIMITS } from "@/lib/rate-limit";
 import { pollMessages } from "@/services/enquiry-message-service";
 import { enquiryIdSchema, messagePollSchema } from "@/validators/enquiry";
 
@@ -14,6 +15,7 @@ export async function POST(req: Request, { params }: RouteContext<"/api/enquirie
   const id = enquiryIdSchema.safeParse((await params).id);
   const body = messagePollSchema.safeParse(await req.json().catch(() => null));
   if (!id.success || !body.success) return reply({ error: "invalid" }, 400);
+  if (!(await hit(LIMITS.messagePoll, user.id))) return reply({ error: "rate_limited" }, 429); // the chat retries by itself
   try {
     return reply(await pollMessages(user, id.data, body.data.after));
   } catch (e) {

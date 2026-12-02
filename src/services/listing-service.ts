@@ -9,6 +9,7 @@ import {
 import type { Actor } from "@/domain/property-request";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { listingImageUrl } from "@/lib/image-url";
+import { hit, LIMITS } from "@/lib/rate-limit";
 import { listingSlug } from "@/lib/slug";
 import { createSignedUpload, fileExists, IMAGE_TYPES, MAX_IMAGES_PER_LISTING, removeFiles } from "@/lib/storage";
 import type { ListingInput } from "@/validators/listing";
@@ -162,6 +163,9 @@ export async function requestImageUpload(actor: Actor, listingId: string, conten
   await loadPhotoEditable(actor, listingId);
   const [{ n }] = await db.select({ n: count() }).from(listingImages).where(eq(listingImages.listingId, listingId));
   if (n >= MAX_IMAGES_PER_LISTING) throw new ValidationError(`Tối đa ${MAX_IMAGES_PER_LISTING} ảnh cho một tin`);
+  if (!(await hit(LIMITS.imageUpload, actor.id))) {
+    throw new ValidationError("Bạn đã tải quá nhiều ảnh, vui lòng thử lại sau một giờ");
+  }
 
   const path = `${listingId}/${randomUUID()}.${IMAGE_TYPES[contentType]}`;
   return createSignedUpload(path);
