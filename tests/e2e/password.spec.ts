@@ -9,10 +9,10 @@ test("forgotten password: link from the admin, works once, logs other devices ou
   const oldDevice = await loginAs(browser, email);
 
   const admin = await loginAs(browser, "admin@renthub.test");
-  await admin.goto("/admin/password-resets");
-  await admin.getByLabel("Email tài khoản").fill(email);
-  await admin.getByRole("button", { name: "Tìm tài khoản" }).click();
-  await expect(admin.getByText("Người Quên Mật Khẩu")).toBeVisible();
+  await admin.goto("/admin/customers");
+  await admin.getByRole("searchbox").fill(email);
+  await admin.getByRole("button", { name: "Tìm", exact: true }).click();
+  await admin.getByRole("link", { name: /Người Quên Mật Khẩu/ }).click();
   await admin.getByRole("button", { name: "Tạo link đặt lại" }).click();
   await expect(admin.getByLabel("Link đặt lại mật khẩu")).toHaveValue(/\/reset-password\//);
   const link = await admin.getByLabel("Link đặt lại mật khẩu").inputValue();

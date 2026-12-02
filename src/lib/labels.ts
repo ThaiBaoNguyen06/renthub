@@ -1,8 +1,9 @@
 // Vietnamese labels shown in the UI.
+import type { AdminAction } from "@/domain/admin";
 import type { EnquiryAction } from "@/domain/enquiry";
 import type { Amenity, Furnishing } from "@/domain/listing-features";
 import type { RequestStatus } from "@/domain/property-request";
-import type { ReportAction, ReportReason, ReportStatus } from "@/domain/report";
+import type { ReportReason, ReportStatus } from "@/domain/report";
 import type { ViewingSide, ViewingStatus } from "@/domain/viewing";
 
 /** Agent listing form. The public page has its own vi/en labels in src/lib/i18n/messages.ts. */
@@ -119,7 +120,12 @@ export const REPORT_STATUS_STYLE: Record<ReportStatus, string> = {
   resolved: "bg-green-50 text-green-700",
 };
 
-export const REPORT_ACTION_LABEL: Record<ReportAction, string> = {
-  start: "Bắt đầu xử lý",
-  resolve: "Đánh dấu đã xong",
+export const ADMIN_ACTION_LABEL: Record<AdminAction, string> = {
+  create_agent: "Tạo môi giới",
+  edit_agent: "Sửa thông tin",
+  lock: "Khóa tài khoản",
+  unlock: "Mở khóa tài khoản",
+  handover: "Bàn giao",
+  reset_link: "Cấp link mật khẩu",
+  take_down: "Gỡ tin của môi giới",
 };

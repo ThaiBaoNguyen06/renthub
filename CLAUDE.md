@@ -53,7 +53,7 @@ Use the role names from the spec: `host`, `agent`, `client`, plus `admin`.
 | host | Submit Property Requests; view, edit and cancel their own requests |
 | agent | Claim requests, request changes, approve/reject, manage Listings and Enquiries |
 | client | Browse and search listings; save listings and send Enquiries (login required) |
-| admin | Create Agent accounts; create password reset links |
+| admin | Manage agents and customers (create agents, lock, hand over work, reset links) and handle reports; no list of homes (spec §9) |
 
 - Guests (not logged in) can view published listings.
 - Self-registration is only allowed for `host` and `client`. `agent` accounts are created by an admin.

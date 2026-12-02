@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { REPORT_ACTIONS, REPORT_REASONS } from "@/domain/report";
+import { REPORT_REASONS } from "@/domain/report";
 
 /** What a Client types. reporter_id, listing_id and status are set by the server. */
 export const reportSchema = z.object({
@@ -13,4 +13,3 @@ export const reportSchema = z.object({
 export type ReportInput = z.infer<typeof reportSchema>;
 
 export const reportIdSchema = z.uuid();
-export const reportActionSchema = z.enum(REPORT_ACTIONS);

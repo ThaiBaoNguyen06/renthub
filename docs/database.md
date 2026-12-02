@@ -18,6 +18,7 @@
 | `saved_listings` | Listings a Client has saved |
 | `reports` | Problems a Client reports to the admin |
 | `password_resets` | One-time links for setting a new password |
+| `admin_actions` | What admins did to accounts and listings: who, when, why |
 | `rate_limits` | Attempt counters for login / register / message throttling (no relations) |
 
 ```mermaid
@@ -37,6 +38,9 @@ erDiagram
   users ||--o{ reports : "reporter_id"
   listings |o--o{ reports : "listing_id"
   users ||--o{ password_resets : "user_id"
+  users ||--o{ admin_actions : "actor_id, user_id, to_user_id"
+  listings |o--o{ admin_actions : "listing_id"
+  users |o--o{ reports : "agent_id"
   users ||--o{ saved_listings : "client_id"
   listings ||--o{ saved_listings : "listing_id"
 ```
@@ -62,6 +66,7 @@ erDiagram
 | `report_reason` | `false_info`, `scam`, `agent`, `website`, `other` |
 | `viewing_status` | `pending`, `proposed`, `confirmed`, `declined`, `cancelled` |
 | `report_status` | `new`, `in_progress`, `resolved` |
+| `admin_action` | `create_agent`, `edit_agent`, `lock`, `unlock`, `handover`, `reset_link`, `take_down` |
 
 ## Tables
 
@@ -74,9 +79,9 @@ erDiagram
 | `email` | varchar(254) not null, **unique** | Stored lowercase |
 | `phone` | varchar(20) | |
 | `password_hash` | text not null | bcrypt |
-| `session_version` | integer not null, default 0 | Copied into the login token. Goes up with every password change, so older logins stop working |
+| `session_version` | integer not null, default 0 | Copied into the login token. Goes up with every password change and when the account is locked, so older logins stop working |
 | `role` | `user_role` not null | Self-registration only allows `host` or `client` |
-| `is_active` | boolean not null, default true | Admin can disable an account; disabled users cannot log in |
+| `is_active` | boolean not null, default true | False = locked by an admin (spec §9); locked users cannot log in |
 | `created_at`, `updated_at` | timestamptz not null | |
 
 ### `wards`
@@ -99,7 +104,7 @@ Seed data (inserted by a migration): **Tân Thuận, Phú Thuận, Tân Mỹ, T�
 |---|---|---|
 | `id` | uuid PK | |
 | `host_id` | uuid not null → `users.id` | Set by the server from the session |
-| `assigned_agent_id` | uuid → `users.id` | Null while `pending`; set when an Agent claims it or rejects it directly |
+| `assigned_agent_id` | uuid → `users.id` | Null while `pending`; set when an Agent claims it or rejects it directly. An admin handover changes it |
 | `status` | `property_request_status` not null, default `pending` | Changed only through the transition service |
 | `property_type` | `property_type` not null | |
 | `title` | varchar(160) not null | |
@@ -114,6 +119,7 @@ Seed data (inserted by a migration): **Tân Thuận, Phú Thuận, Tân Mỹ, T�
 | `agent_notes` | text | Agent's internal notes; never public |
 | `commission_amount` | bigint, CHECK ≥ 0 | VND, entered by the assigned Agent (spec §3 "Commission"). **Private**: only that Agent |
 | `commission_received_at` | timestamptz | Set when the Agent marks it received; CHECK: needs an amount |
+| `commission_agent_id` | uuid → `users.id` | Whose commission it is. Null = the assigned Agent. Set by a handover when the commission was already received |
 | `submitted_at` | timestamptz not null, default now() | Updated on resubmit |
 | `created_at`, `updated_at` | timestamptz not null | |
 
@@ -260,11 +266,14 @@ Problems a Client reports to the admin (spec §7, migration 0010). Readable only
 | `reporter_id` | uuid not null → `users.id` | Set by the server from the session |
 | `listing_id` | uuid → `listings.id` | Null for a general report; must be `published` when created |
 | `reason` | `report_reason` not null | |
+| `agent_id` | uuid → `users.id` | The Agent managing the listing when the report was sent; null without a listing |
 | `message` | text not null | CHECK 10–1000 characters |
 | `status` | `report_status` not null, default `new` | Changed only by admins: `new → in_progress → resolved` (`src/domain/report.ts`) |
+| `admin_note` | text | Internal, admins only. CHECK ≤ 2000 characters |
+| `outcome` | text | Set when resolving; the reporter can read it. CHECK ≤ 1000 characters |
 | `created_at`, `updated_at` | timestamptz not null | |
 
-Indexes: `(status, created_at)`, `(reporter_id)`.
+Indexes: `(status, created_at)`, `(reporter_id)`, `(agent_id)`.
 
 ### `password_resets`
 
@@ -281,6 +290,24 @@ Reset links (spec §8). Rows are kept as a record of who issued a link and wheth
 | `created_at` | timestamptz not null | |
 
 Index: `(user_id)`.
+
+### `admin_actions`
+
+Admin history (spec §9, migration 0015). Rows are only ever inserted, in the same transaction as the change they describe.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `actor_id` | uuid not null → `users.id` | The admin |
+| `action` | `admin_action` not null | |
+| `user_id` | uuid not null → `users.id` | The account it is about; for `take_down` the listing's Agent |
+| `to_user_id` | uuid → `users.id` | `handover` only: the Agent who received the work |
+| `item_count` | integer | `handover` only: how many homes moved |
+| `listing_id` | uuid → `listings.id` | `take_down` only |
+| `reason` | text | CHECK: required for `lock`, `unlock`, `handover` and `take_down`. CHECK ≤ 500 characters |
+| `created_at` | timestamptz not null | |
+
+Indexes: `(created_at desc)`, `(user_id)`.
 
 ### `rate_limits`
 
@@ -312,6 +339,7 @@ One atomic `INSERT … ON CONFLICT (key) DO UPDATE` per attempt: the count resta
 | Only the Client and the managing Agent see a conversation | Every message query goes through the same ownership condition as the enquiry itself |
 | One live viewing per Client and listing | One open enquiry per Client and listing + a check under the enquiry row lock |
 | No two confirmed viewings at once for an Agent | Check under an advisory lock per Agent |
+| A locked or handed-over Agent leaves no work behind | Lock and handover both lock the `users` rows first (`FOR UPDATE`, in id order), so two admins cannot undo each other. A request claimed at that very moment shows up as open work on the locked account |
 | Internal notes not public | Notes live only on `property_requests`; public pages read only `listings`, plus the managing Agent's name (`getListingAgent`) |
 
 ## Supabase notes

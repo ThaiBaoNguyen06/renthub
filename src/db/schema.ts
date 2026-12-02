@@ -4,6 +4,7 @@ import {
   date, smallint, text, timestamp, uuid, varchar,
 } from "drizzle-orm/pg-core";
 // Relative import: drizzle-kit loads this file without the "@/" path alias.
+import { ADMIN_ACTIONS, REASON_REQUIRED } from "../domain/admin";
 import { AMENITIES, COST_MAX, FURNISHINGS, WATER_UNITS } from "../domain/listing-features";
 import { REPORT_REASONS, REPORT_STATUSES } from "../domain/report";
 
@@ -49,6 +50,7 @@ export const furnishing = pgEnum("furnishing", FURNISHINGS);
 export const waterUnit = pgEnum("water_unit", WATER_UNITS);
 export const reportReason = pgEnum("report_reason", REPORT_REASONS);
 export const reportStatus = pgEnum("report_status", REPORT_STATUSES);
+export const adminAction = pgEnum("admin_action", ADMIN_ACTIONS);
 
 // ---------- Hồ sơ của Host ----------
 export const propertyRequests = pgTable("property_requests", {
@@ -70,6 +72,8 @@ export const propertyRequests = pgTable("property_requests", {
   // Hoa hồng của Agent phụ trách (spec §3 "Commission"): RIÊNG TƯ, chỉ Agent đó thấy
   commissionAmount: bigint("commission_amount", { mode: "number" }),   // VND
   commissionReceivedAt: timestamp("commission_received_at", { withTimezone: true }),
+  // null = của Agent đang phụ trách. Bàn giao nhà đã nhận hoa hồng thì ghi lại Agent cũ (spec §9)
+  commissionAgentId: uuid("commission_agent_id").references(() => users.id),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
   ...timestamps,
 }, (t) => [
@@ -211,13 +215,19 @@ export const reports = pgTable("reports", {
   id: uuid("id").primaryKey().defaultRandom(),
   reporterId: uuid("reporter_id").notNull().references(() => users.id),
   listingId: uuid("listing_id").references(() => listings.id), // null = không gắn với tin nào
+  agentId: uuid("agent_id").references(() => users.id), // Agent phụ trách tin lúc gửi báo cáo
   reason: reportReason("reason").notNull(),
   message: text("message").notNull(),
   status: reportStatus("status").notNull().default("new"),
+  adminNote: text("admin_note"), // nội bộ, chỉ admin thấy
+  outcome: text("outcome"),      // kết quả, người báo cáo đọc được
   ...timestamps,
 }, (t) => [
   index("reports_status_created_idx").on(t.status, t.createdAt),
   index("reports_reporter_idx").on(t.reporterId),
+  index("reports_agent_idx").on(t.agentId),
+  check("reports_admin_note_length", sql`char_length(${t.adminNote}) <= 2000`),
+  check("reports_outcome_length", sql`char_length(${t.outcome}) <= 1000`),
   check("reports_message_length", sql`char_length(${t.message}) between 10 and 1000`),
 ]).enableRLS();
 
@@ -231,6 +241,25 @@ export const passwordResets = pgTable("password_resets", {
   usedAt: timestamp("used_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("password_resets_user_idx").on(t.userId)]).enableRLS();
+
+// ---------- Lịch sử thao tác của admin (spec §9): chỉ thêm, không sửa ----------
+export const adminActions = pgTable("admin_actions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  actorId: uuid("actor_id").notNull().references(() => users.id),
+  action: adminAction("action").notNull(),
+  userId: uuid("user_id").notNull().references(() => users.id), // tài khoản liên quan
+  toUserId: uuid("to_user_id").references(() => users.id),      // bàn giao: Agent nhận việc
+  itemCount: integer("item_count"),                             // bàn giao: số căn đã chuyển
+  listingId: uuid("listing_id").references(() => listings.id),  // gỡ tin
+  reason: text("reason"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index("admin_actions_created_idx").on(t.createdAt.desc()),
+  index("admin_actions_user_idx").on(t.userId),
+  check("admin_actions_reason_length", sql`char_length(${t.reason}) <= 500`),
+  check("admin_actions_reason_required",
+    sql`${t.action} not in (${sql.raw(REASON_REQUIRED.map((a) => `'${a}'`).join(", "))}) or coalesce(length(trim(${t.reason})), 0) > 0`),
+]).enableRLS();
 
 // ---------- Rate limiting (login / register throttling) ----------
 // key = "<action>:<sha256>", never the raw email or IP. See docs/database.md.

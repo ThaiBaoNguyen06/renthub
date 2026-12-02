@@ -16,7 +16,5 @@ export const REPORT_TRANSITIONS: Record<ReportAction, { from: ReportStatus; to: 
   resolve: { from: "in_progress", to: "resolved" },
 };
 
-/** The next step an admin can take (null when resolved). */
-export function nextReportAction(status: ReportStatus): ReportAction | null {
-  return REPORT_ACTIONS.find((a) => REPORT_TRANSITIONS[a].from === status) ?? null;
-}
+/** An open report older than this is shown as overdue to the admin. */
+export const REPORT_OVERDUE_DAYS = 2;
