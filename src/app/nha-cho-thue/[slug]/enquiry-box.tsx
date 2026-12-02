@@ -35,8 +35,8 @@ export async function EnquiryBox({ listingId, slug, locale = DEFAULT_LOCALE }: {
         <p className="mt-1 text-sm text-ink-muted">
           {t.sentAt(formatDateTime(existing.createdAt))} · {t.status}: <b>{t.statuses[existing.status]}</b>
         </p>
-        <Link href="/account/enquiries" className="mt-3 inline-block text-sm font-semibold text-brand hover:underline">
-          {t.myEnquiries}
+        <Link href={`/account/enquiries/${existing.id}`} className="mt-3 inline-block text-sm font-semibold text-brand hover:underline">
+          {t.openChat}
         </Link>
       </div>
     );

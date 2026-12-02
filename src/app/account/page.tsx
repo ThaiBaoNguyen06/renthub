@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
+import { UnreadBadge } from "@/components/unread-badge";
 import { requireUser } from "@/lib/auth";
+import { countClientUnread } from "@/services/enquiry-service";
 
 export const metadata: Metadata = { title: "Tài khoản", robots: { index: false } };
 
@@ -23,7 +25,10 @@ async function AccountDetails() {
     {user.role === "client" && (
       <div className="mt-4 flex flex-wrap gap-3">
         <Link href="/account/saved" className="rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">Tin đã lưu →</Link>
-        <Link href="/account/enquiries" className="rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">Yêu cầu liên hệ của tôi →</Link>
+        <Link href="/account/enquiries" className="flex items-center gap-2 rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">
+          Tin nhắn →
+          <UnreadBadge count={await countClientUnread(user)} label="cuộc trò chuyện có tin mới" />
+        </Link>
       </div>
     )}
     <dl className="mt-4 grid max-w-md grid-cols-[8rem_1fr] gap-y-2 text-sm">

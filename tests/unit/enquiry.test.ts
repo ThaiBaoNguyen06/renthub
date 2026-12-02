@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSendEnquiry, canTransitionEnquiry, ENQUIRY_LIMIT_PER_HOUR, nextEnquiryAction } from "@/domain/enquiry";
+import { canSendEnquiry, canTransitionEnquiry, ENQUIRY_LIMIT_PER_HOUR, messageEffect, nextEnquiryAction } from "@/domain/enquiry";
 
 describe("enquiry transitions", () => {
   it("follows new → contacted → closed", () => {
@@ -18,6 +18,23 @@ describe("enquiry transitions", () => {
     expect(nextEnquiryAction("new")).toBe("mark_contacted");
     expect(nextEnquiryAction("contacted")).toBe("close");
     expect(nextEnquiryAction("closed")).toBeNull();
+  });
+});
+
+describe("messageEffect", () => {
+  it("the Agent's first reply marks the enquiry as contacted", () => {
+    expect(messageEffect("new", "agent")).toEqual({ ok: true, action: "mark_contacted" });
+    expect(messageEffect("contacted", "agent")).toEqual({ ok: true, action: null });
+  });
+
+  it("the Client's messages never change the status", () => {
+    expect(messageEffect("new", "client")).toEqual({ ok: true, action: null });
+    expect(messageEffect("contacted", "client")).toEqual({ ok: true, action: null });
+  });
+
+  it("closed is read-only for both", () => {
+    expect(messageEffect("closed", "client").ok).toBe(false);
+    expect(messageEffect("closed", "agent").ok).toBe(false);
   });
 });
 

@@ -119,3 +119,34 @@ test("repeated wrong passwords are throttled", async ({ page }) => {
   }
   await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText("quá nhiều lần");
 });
+
+test("a conversation is closed to everyone but its client and agent", async ({ browser, request }) => {
+  const clientA = uniqueEmail("client-a");
+  const clientB = uniqueEmail("client-b");
+  await register(browser, { name: "Người thuê A", email: clientA, role: "client" });
+  await register(browser, { name: "Người thuê B", email: clientB, role: "client" });
+  const db = sql();
+  const [enquiry] = await db`
+    insert into enquiries (listing_id, client_id, message, contact_phone)
+    select l.id, (select id from users where email = ${clientA}), 'LOI NHAN RIENG TU', '0900000001'
+    from listings l
+    join property_requests r on r.id = l.property_request_id
+    join users a on a.id = r.assigned_agent_id
+    where l.status = 'published' and a.email = 'agent1@renthub.test' limit 1
+    returning id`;
+  await db.end();
+  const api = `/api/enquiries/${enquiry.id}/messages`;
+
+  expect((await request.post(api, { data: { after: 0 } })).status()).toBe(401);
+
+  for (const [email, path] of [[clientB, "/account/enquiries"], ["agent2@renthub.test", "/agent/enquiries"]]) {
+    const other = await loginAs(browser, email);
+    await other.goto(`${path}/${enquiry.id}`);
+    await expectNotFound(other);
+    await expect(other.getByText("LOI NHAN RIENG TU")).toHaveCount(0);
+    expect((await other.request.post(api, { data: { after: 0 } })).status()).toBe(404);
+  }
+
+  const owner = await loginAs(browser, clientA);
+  expect((await owner.request.post(api, { data: { after: 0 } })).status()).toBe(200);
+});

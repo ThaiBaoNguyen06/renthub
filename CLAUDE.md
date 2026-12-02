@@ -11,7 +11,7 @@ The project is being **rebuilt from scratch**. The old code is still in git (com
 - **Architecture:** [`docs/architecture.md`](docs/architecture.md) (layers, security, SEO, deployment). Follow its patterns.
 - **Roadmap:** [`docs/roadmap.md`](docs/roadmap.md). Work phase by phase; tick checkboxes as items land.
 - If code and spec disagree, **the spec wins**. Any scope change must be confirmed with the project owner first, then written into the spec.
-- Anything outside the MVP (sales, payments, e-contracts, live chat, advanced maps) is **out of scope**.
+- Anything outside the MVP (sales, payments, e-contracts, advanced maps; messaging beyond spec §5) is **out of scope**.
 
 ## Tech stack
 

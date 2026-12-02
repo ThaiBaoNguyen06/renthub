@@ -14,8 +14,9 @@
 | `listings` | Public posts created by Agents from approved requests |
 | `listing_images` | Photos of a listing |
 | `enquiries` | Contact requests from Clients on published listings |
+| `enquiry_messages` | Messages between the Client and the Agent of an enquiry |
 | `saved_listings` | Listings a Client has saved |
-| `rate_limits` | Attempt counters for login / register throttling (no relations) |
+| `rate_limits` | Attempt counters for login / register / message throttling (no relations) |
 
 ```mermaid
 erDiagram
@@ -29,6 +30,8 @@ erDiagram
   listings ||--o{ listing_images : "listing_id"
   listings ||--o{ enquiries : "listing_id"
   users ||--o{ enquiries : "client_id"
+  enquiries ||--o{ enquiry_messages : "enquiry_id"
+  users ||--o{ enquiry_messages : "sender_id"
   users ||--o{ saved_listings : "client_id"
   listings ||--o{ saved_listings : "listing_id"
 ```
@@ -180,6 +183,7 @@ Index: `(listing_id, sort_order)`.
 | `message` | text not null | |
 | `contact_phone` | varchar(20) | Required by the form (pre-filled from the client's profile phone) |
 | `status` | `enquiry_status` not null, default `new` | |
+| `client_last_read_id`, `agent_last_read_id` | bigint not null, default 0 | Id of the last message each side has seen. Unread = messages from the other side with a higher id |
 | `created_at`, `updated_at` | timestamptz not null | |
 
 Indexes: `(listing_id, status)`, `(client_id)`.
@@ -187,6 +191,22 @@ Indexes: `(listing_id, status)`, `(client_id)`.
 The Agent handling an enquiry is found through `listing → property_request.assigned_agent_id`.
 
 Rules in `src/domain/enquiry.ts`: transitions `new → contacted → closed` only; one open (`new`/`contacted`) enquiry per client and listing; at most 5 enquiries per client per hour. Each client's submissions are serialised with `pg_advisory_xact_lock`, so double submits cannot create duplicates. (Per-IP limiting is left for later: enquiries already require a logged-in client.)
+
+### `enquiry_messages`
+
+The conversation that follows an enquiry (spec §5). `enquiries.message` is the first message and is not copied here.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | bigint PK (identity) | Not a uuid: it is also the polling cursor and the read marker |
+| `enquiry_id` | uuid not null → `enquiries.id`, ON DELETE CASCADE | |
+| `sender_id` | uuid not null → `users.id` | Set by the server from the session. Sender = the enquiry's client → Client side, anyone else → Agent side |
+| `body` | text not null | Plain text. CHECK 1–1000 characters |
+| `created_at` | timestamptz not null | |
+
+Index: `(enquiry_id, id)`.
+
+Sending locks the enquiry row (`SELECT … FOR UPDATE`), so within one conversation ids are committed in order: a reader that has seen id N never misses a lower one. The same lock stops a message slipping into an enquiry that is being closed.
 
 ### `saved_listings`
 
@@ -200,11 +220,11 @@ Primary key: `(client_id, listing_id)`.
 
 ### `rate_limits`
 
-Fixed-window counters behind login and register throttling (architecture §5, "Abuse"). Kept in Postgres because serverless instances share no memory.
+Fixed-window counters behind login, register and message throttling (architecture §5, "Abuse"). Kept in Postgres because serverless instances share no memory.
 
 | Column | Type | Notes |
 |---|---|---|
-| `key` | varchar(100) PK | `<action>:<sha256 of email or IP>`, e.g. `login-email:9f2c…`. Never the raw email or IP |
+| `key` | varchar(100) PK | `<action>:<sha256 of email, IP or user id>`, e.g. `login-email:9f2c…`. Never the raw email or IP |
 | `window_start` | timestamptz not null, default now() | Start of the current window |
 | `count` | integer not null, default 1 | Attempts in the current window |
 
@@ -225,6 +245,7 @@ One atomic `INSERT … ON CONFLICT (key) DO UPDATE` per attempt: the count resta
 | One listing per request | Unique `listings.property_request_id` |
 | Listing only from approved request | Service checks request status inside the create transaction |
 | Only published listings are public | Public queries filter `status = 'published'` |
+| Only the Client and the managing Agent see a conversation | Every message query goes through the same ownership condition as the enquiry itself |
 | Internal notes not public | Notes live only on `property_requests`; public pages read only `listings` |
 
 ## Supabase notes

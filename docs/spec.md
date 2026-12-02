@@ -20,7 +20,7 @@ A rental platform for District 7 that lets Hosts submit property details to Agen
 
 - Guests who are not logged in can still view listings.
 - Only Host or Client accounts can self-register. Agent accounts are provisioned separately.
-- **Out of MVP scope:** sales, payments, e-contracts, live chat, and advanced maps.
+- **Out of MVP scope:** sales, payments, e-contracts, and advanced maps. Messaging is limited to the Client–Agent conversation in §5.
 
 ### Language (added 2026-12-01, confirmed by the project owner)
 
@@ -93,6 +93,18 @@ Statuses: `new → contacted → closed`.
 
 - A Client can only view their own enquiries.
 - An Agent can only handle enquiries for listings they manage.
+
+### Messages (added 2026-12-02, confirmed by the project owner)
+
+Every enquiry is also a conversation between its Client and the Agent who manages the listing. The enquiry text is the first message.
+
+- Only those two people can read or write in it. Hosts, admins, other Clients and other Agents cannot.
+- Messages are plain text, at most 1000 characters, at most 20 per minute per person. The sender is set by the server.
+- The Agent's first reply moves the enquiry `new → contacted` automatically. The Agent can still mark it by hand (e.g. after a phone call).
+- A `closed` enquiry is read-only. The Client can send a new enquiry to continue.
+- If the listing is taken down, an open conversation continues.
+- New messages appear within about 5 seconds while the conversation is open. Unread messages show as a number in the menus and lists.
+- Not included: photos and files, editing or deleting messages, typing indicators, email / Zalo / push notifications, Host–Agent chat.
 
 ## 6. MVP completion criteria
 

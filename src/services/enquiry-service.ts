@@ -1,7 +1,7 @@
 import "server-only";
-import { and, count, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, exists, gt, inArray, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { enquiries, listings, propertyRequests, users, wards } from "@/db/schema";
+import { enquiries, enquiryMessages, listings, propertyRequests, users, wards } from "@/db/schema";
 import { canSendEnquiry, canTransitionEnquiry, type EnquiryAction, type EnquiryStatus } from "@/domain/enquiry";
 import type { Actor } from "@/domain/property-request";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
@@ -20,6 +20,32 @@ function assertClient(actor: Actor) {
 function assertAgent(actor: Actor) {
   if (actor.role !== "agent") throw new ForbiddenError();
 }
+
+// ---------- Conversation summary for the lists (messages: enquiry-message-service.ts) ----------
+
+/** Latest message of the enquiry in the outer query (no row when nobody has replied yet). */
+function lastMessage() {
+  return db.select({ body: enquiryMessages.body, createdAt: enquiryMessages.createdAt, senderId: enquiryMessages.senderId })
+    .from(enquiryMessages).where(eq(enquiryMessages.enquiryId, enquiries.id))
+    .orderBy(desc(enquiryMessages.id)).limit(1).as("last_message");
+}
+
+/** SQL condition: a message of the outer enquiry that this side has not seen. */
+function unreadBy(side: "client" | "agent") {
+  return and(
+    eq(enquiryMessages.enquiryId, enquiries.id),
+    side === "client"
+      ? and(ne(enquiryMessages.senderId, enquiries.clientId), gt(enquiryMessages.id, enquiries.clientLastReadId))
+      : and(eq(enquiryMessages.senderId, enquiries.clientId), gt(enquiryMessages.id, enquiries.agentLastReadId)),
+  );
+}
+
+function unreadCount(side: "client" | "agent") {
+  return db.select({ n: count().as("n") }).from(enquiryMessages).where(unreadBy(side)).as("unread");
+}
+
+const hasUnread = (side: "client" | "agent") =>
+  exists(db.select({ id: enquiryMessages.id }).from(enquiryMessages).where(unreadBy(side)));
 
 // ---------- Client ----------
 
@@ -79,26 +105,38 @@ export async function getMyEnquiryForListing(actor: Actor, listingId: string) {
   return row ?? null;
 }
 
-/** Only the Client's own enquiries. No Agent notes exist, and nothing internal is selected. */
+/** Only the Client's own enquiries, latest activity first. No Agent notes exist, and nothing internal is selected. */
 export async function listMyEnquiries(actor: Actor) {
   assertClient(actor);
+  const last = lastMessage();
+  const unread = unreadCount("client");
   return db
     .select({
-      id: enquiries.id, status: enquiries.status, message: enquiries.message, contactPhone: enquiries.contactPhone,
-      createdAt: enquiries.createdAt, updatedAt: enquiries.updatedAt,
+      id: enquiries.id, status: enquiries.status, message: enquiries.message, createdAt: enquiries.createdAt,
+      lastBody: last.body, lastAt: last.createdAt, lastSenderId: last.senderId, unread: unread.n,
       listingTitle: listings.title, listingSlug: listings.slug, listingStatus: listings.status, wardName: wards.name,
     })
     .from(enquiries)
     .innerJoin(listings, eq(listings.id, enquiries.listingId))
     .innerJoin(wards, eq(wards.id, listings.wardId))
+    .leftJoinLateral(last, sql`true`)
+    .leftJoinLateral(unread, sql`true`)
     .where(eq(enquiries.clientId, actor.id))
-    .orderBy(desc(enquiries.createdAt));
+    .orderBy(desc(sql`coalesce(${last.createdAt}, ${enquiries.createdAt})`));
+}
+
+/** Conversations with something new for this Client (menu badge). */
+export async function countClientUnread(actor: Actor) {
+  assertClient(actor);
+  const [row] = await db.select({ n: count() }).from(enquiries)
+    .where(and(eq(enquiries.clientId, actor.id), hasUnread("client")));
+  return row.n;
 }
 
 // ---------- Agent ----------
 
 /** SQL condition: the enquiry is on a listing whose request is assigned to this Agent. */
-function handledBy(actor: Actor) {
+export function handledBy(actor: Actor) {
   return inArray(
     enquiries.listingId,
     db.select({ id: listings.id }).from(listings)
@@ -107,21 +145,26 @@ function handledBy(actor: Actor) {
   );
 }
 
-/** Inbox: enquiries on this Agent's listings, open ones first, newest first. */
+/** Inbox: enquiries on this Agent's listings, open ones first, latest activity first. */
 export async function listAgentEnquiries(actor: Actor, status?: EnquiryStatus) {
   assertAgent(actor);
+  const last = lastMessage();
+  const unread = unreadCount("agent");
   return db
     .select({
       id: enquiries.id, status: enquiries.status, message: enquiries.message, contactPhone: enquiries.contactPhone,
-      createdAt: enquiries.createdAt, updatedAt: enquiries.updatedAt,
+      createdAt: enquiries.createdAt, clientId: enquiries.clientId,
+      lastBody: last.body, lastAt: last.createdAt, lastSenderId: last.senderId, unread: unread.n,
       clientName: users.name, clientEmail: users.email,
       listingId: listings.id, listingTitle: listings.title, listingSlug: listings.slug, listingStatus: listings.status,
     })
     .from(enquiries)
     .innerJoin(listings, eq(listings.id, enquiries.listingId))
     .innerJoin(users, eq(users.id, enquiries.clientId))
+    .leftJoinLateral(last, sql`true`)
+    .leftJoinLateral(unread, sql`true`)
     .where(and(handledBy(actor), status ? eq(enquiries.status, status) : undefined))
-    .orderBy(sql`${enquiries.status} = 'closed'`, desc(enquiries.createdAt));
+    .orderBy(sql`${enquiries.status} = 'closed'`, desc(sql`coalesce(${last.createdAt}, ${enquiries.createdAt})`));
 }
 
 /** Counts per status for the inbox tabs and the dashboard badge. */
@@ -134,7 +177,15 @@ export async function countAgentEnquiries(actor: Actor) {
   return counts;
 }
 
-/** The one path for every enquiry status change: transition table + conditional update. */
+/** Conversations waiting for this Agent: never handled, or with an unread message (menu badge). */
+export async function countAgentAttention(actor: Actor) {
+  assertAgent(actor);
+  const [row] = await db.select({ n: count() }).from(enquiries)
+    .where(and(handledBy(actor), or(eq(enquiries.status, "new"), hasUnread("agent"))));
+  return row.n;
+}
+
+/** Status change by hand: transition table + conditional update. (An Agent's first reply uses the same table.) */
 export async function changeEnquiryStatus(actor: Actor, enquiryId: string, action: EnquiryAction) {
   assertAgent(actor);
   const [row] = await db.select({ status: enquiries.status }).from(enquiries)

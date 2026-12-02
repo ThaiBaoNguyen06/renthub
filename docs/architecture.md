@@ -16,7 +16,7 @@
 | **Operability** | Errors are visible, deploys are reversible | Error tracking, structured logs, preview deploys, versioned migrations |
 | **Cost** | Free/low tier at MVP traffic | Vercel Hobby/Pro + Supabase Free/Pro |
 
-Out of scope (per spec): payments, e-contracts, live chat, advanced maps, multi-city.
+Out of scope (per spec): payments, e-contracts, advanced maps, multi-city.
 
 ## 2. System context
 
@@ -164,6 +164,8 @@ export async function requestChangesAction(input: unknown) {
 }
 ```
 
+Exception: an open conversation polls `POST /api/enquiries/[id]/messages` every 5 seconds. Server Actions run one at a time per browser tab, so polling through one would hold up sending. The handler only checks the session, validates and calls `enquiry-message-service`. Polling stops while the tab is hidden.
+
 ### Status transitions (one pattern for all three entities)
 
 ```mermaid
@@ -203,7 +205,7 @@ The domain check gives a friendly error; the conditional `WHERE` makes it safe u
 | Mass assignment | zod schemas list allowed fields; `hostId`, `assignedAgentId`, `status`, `role` never accepted from input |
 | Data API exposure | RLS enabled on all tables with no policies; Supabase anon key not used by the app |
 | Storage | Listing photos in a public bucket (they are public anyway); uploads only through server-issued signed URLs; size/type checks (JPEG/PNG/WebP, ≤ 5 MB) |
-| Abuse | Login: 5 attempts / 15 min per email and 20 per IP; register: 5 / hour per IP (`src/lib/rate-limit.ts`, counters in the `rate_limits` table, keys hashed). Enquiries: 5 / hour per client and one open enquiry per listing (`src/domain/enquiry.ts`) |
+| Abuse | Login: 5 attempts / 15 min per email and 20 per IP; register: 5 / hour per IP (`src/lib/rate-limit.ts`, counters in the `rate_limits` table, keys hashed). Enquiries: 5 / hour per client and one open enquiry per listing (`src/domain/enquiry.ts`). Messages: 20 / minute per user |
 | Headers | CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy — set in `next.config.ts`. CSP keeps `script-src 'unsafe-inline'` (Next's inline bootstrap scripts): nonces would force every page to render per request and drop the Phase 5 prerendering. `connect-src` allows only the Supabase project (photo uploads) |
 | Secrets | Only in env vars (`.env.example` lists them); `SUPABASE_SECRET_KEY` is used only in `src/lib/storage.ts` (`server-only`), never `NEXT_PUBLIC_` |
 | Privacy | Host address line and internal notes never leave authorized views; public pages read only `listings` |
@@ -371,6 +373,7 @@ flowchart LR
 | D5 | Agent of a listing derived from its request | Store `agent_id` on listing | Single source of truth |
 | D6 | Vietnamese slugs with id suffix | Pure UUID URLs | SEO + stable redirects |
 | D7 | 410 for archived listings | 404 / keep page | Tells Google to drop it quickly |
+| D8 | Messages by polling (5 s) | Supabase Realtime, WebSocket server | Reuses the next-auth session and keeps the browser away from the database (D3); Realtime needs its own tokens, RLS policies and a wider CSP. Can be swapped later without a schema change |
 
 ## 12. Changes this document required in `database.md`
 

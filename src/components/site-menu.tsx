@@ -7,7 +7,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { getMessages, LOCALE_COOKIE, LOCALES, MESSAGES, type Locale } from "@/lib/i18n/messages";
 import { GlobeIcon, MenuIcon } from "./icons";
 
-type MenuUser = { name: string; dashboardHref: string } | null;
+type MenuUser = { name: string; dashboardHref: string; messagesHref?: string } | null;
 
 /** Remember the choice for a year; the server reads it on every request. */
 function saveLocale(locale: Locale) {
@@ -109,6 +109,11 @@ export function SiteMenu({ locale, user }: { locale: Locale; user: MenuUser }) {
               <Link href={user.dashboardHref} role="menuitem" onClick={() => setOpen(false)} className={`${item} font-semibold`}>
                 {t.menu.dashboard}
               </Link>
+              {user.messagesHref && (
+                <Link href={user.messagesHref} role="menuitem" onClick={() => setOpen(false)} className={item}>
+                  {t.menu.messages}
+                </Link>
+              )}
               <button type="button" role="menuitem" onClick={() => signOut({ callbackUrl: "/" })} className={item}>
                 {t.menu.logout}
               </button>

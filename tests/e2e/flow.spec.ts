@@ -100,8 +100,22 @@ test("spec §6: request → review → listing → enquiry", async ({ browser })
     const item = agent.locator("li").filter({ hasText: clientName });
     await expect(item).toContainText("0908123456");
     await expect(item).toContainText("Mới");
-    await item.getByRole("button", { name: "Đánh dấu đã liên hệ" }).click();
-    await expect(item).toContainText("Đã liên hệ");
+
+    // Spec §5 "Messages": the first reply marks it contacted, and both sides see new messages without reloading.
+    await item.getByRole("link", { name: "Trả lời" }).click();
+    await agent.getByLabel("Nhập tin nhắn").fill("Chào bạn, 9 giờ sáng thứ Bảy được không?");
+    await agent.getByRole("button", { name: "Gửi", exact: true }).click();
+    await expect(agent.getByRole("log")).toContainText("9 giờ sáng thứ Bảy");
+    await expect(agent.getByText("Đã liên hệ", { exact: true })).toBeVisible();
+
+    await client.reload();
+    await client.getByRole("link", { name: "Xem cuộc trò chuyện" }).click();
+    await expect(client.getByRole("log")).toContainText("9 giờ sáng thứ Bảy");
+    await client.getByLabel("Nhập tin nhắn").fill("Được ạ, hẹn gặp bạn.");
+    await client.getByRole("button", { name: "Gửi", exact: true }).click();
+    await expect(agent.getByRole("log")).toContainText("Được ạ, hẹn gặp bạn.", { timeout: 20_000 });
+
+    await agent.goto("/agent/enquiries");
     await item.getByRole("button", { name: "Đóng yêu cầu" }).click();
     await expect(item).toContainText("Đã đóng");
   });

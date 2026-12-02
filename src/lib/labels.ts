@@ -1,4 +1,5 @@
 // Vietnamese labels shown in the UI.
+import type { EnquiryAction } from "@/domain/enquiry";
 import type { Amenity, Furnishing } from "@/domain/listing-features";
 import type { RequestStatus } from "@/domain/property-request";
 
@@ -21,6 +22,11 @@ export const FURNISHING_LABEL: Record<Furnishing, string> = {
   full: "Đầy đủ",
   basic: "Cơ bản",
   none: "Không nội thất",
+};
+
+export const ENQUIRY_ACTION_LABEL: Record<EnquiryAction, string> = {
+  mark_contacted: "Đánh dấu đã liên hệ",
+  close: "Đóng yêu cầu",
 };
 
 export const PROPERTY_TYPE_LABEL = {

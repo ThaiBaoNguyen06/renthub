@@ -2,10 +2,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ChartIcon, FileIcon, GridIcon, HomeIcon, MessageIcon } from "@/components/icons";
 import { Logo } from "@/components/site-header";
+import { UnreadBadge } from "@/components/unread-badge";
 import { GuestMenu, UserMenu } from "@/components/user-menu";
 import { getCurrentUser } from "@/lib/auth";
 import { WithLocale } from "@/lib/i18n/server";
-import { countAgentEnquiries } from "@/services/enquiry-service";
+import { countAgentAttention } from "@/services/enquiry-service";
 
 const TABS = [
   { key: "overview", href: "/agent", label: "Tổng quan", Icon: GridIcon },
@@ -48,7 +49,7 @@ export function AgentShell({ title, active, children }: {
                 >
                   <Icon />
                   {label}
-                  {key === "enquiries" && <Suspense fallback={null}><NewEnquiries /></Suspense>}
+                  {key === "enquiries" && <Suspense fallback={null}><WaitingConversations /></Suspense>}
                 </Link>
               </li>
             ))}
@@ -64,14 +65,8 @@ export function AgentShell({ title, active, children }: {
   );
 }
 
-async function NewEnquiries() {
+async function WaitingConversations() {
   const user = await getCurrentUser();
   if (user?.role !== "agent") return null; // the page itself refuses the visitor
-  const { new: n } = await countAgentEnquiries(user);
-  if (n === 0) return null;
-  return (
-    <span className="absolute -right-2 top-0 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-rose-600 px-1 text-[11px] font-semibold text-white">
-      {n}<span className="sr-only"> yêu cầu mới</span>
-    </span>
-  );
+  return <UnreadBadge count={await countAgentAttention(user)} label="cuộc trò chuyện cần xem" className="absolute -right-2 top-0" />;
 }

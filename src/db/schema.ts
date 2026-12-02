@@ -139,10 +139,26 @@ export const enquiries = pgTable("enquiries", {
   message: text("message").notNull(),
   contactPhone: varchar("contact_phone", { length: 20 }),
   status: enquiryStatus("status").notNull().default("new"),
+  // Tin nhắn cuối cùng mỗi bên đã xem (0 = chưa xem tin nào)
+  clientLastReadId: bigint("client_last_read_id", { mode: "number" }).notNull().default(0),
+  agentLastReadId: bigint("agent_last_read_id", { mode: "number" }).notNull().default(0),
   ...timestamps,
 }, (t) => [
   index("enquiries_listing_status_idx").on(t.listingId, t.status),
   index("enquiries_client_idx").on(t.clientId),
+]).enableRLS();
+
+// ---------- Tin nhắn giữa Client và Agent (spec §5) ----------
+export const enquiryMessages = pgTable("enquiry_messages", {
+  // Số tăng dần, không phải uuid: dùng luôn làm mốc "đã xem tới đâu"
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  enquiryId: uuid("enquiry_id").notNull().references(() => enquiries.id, { onDelete: "cascade" }),
+  senderId: uuid("sender_id").notNull().references(() => users.id),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index("enquiry_messages_enquiry_idx").on(t.enquiryId, t.id),
+  check("enquiry_messages_body_length", sql`char_length(${t.body}) between 1 and 1000`),
 ]).enableRLS();
 
 // ---------- Tin đã lưu ----------
