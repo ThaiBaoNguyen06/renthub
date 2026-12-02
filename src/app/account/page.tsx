@@ -29,6 +29,7 @@ async function AccountDetails() {
           Tin nhắn →
           <UnreadBadge count={await countClientUnread(user)} label="cuộc trò chuyện có tin mới" />
         </Link>
+        <Link href="/account/reports" className="rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">Báo cáo vấn đề →</Link>
       </div>
     )}
     <dl className="mt-4 grid max-w-md grid-cols-[8rem_1fr] gap-y-2 text-sm">

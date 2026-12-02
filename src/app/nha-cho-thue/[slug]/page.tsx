@@ -22,6 +22,7 @@ import type { PropertyType } from "@/lib/search-params";
 import { breadcrumbLd, listingLd, listingPath, truncate } from "@/lib/seo";
 import { idSuffix } from "@/lib/slug";
 import { EnquiryBox, LoginPrompt } from "./enquiry-box";
+import { ReportLink } from "./report-link";
 
 // Listing detail (architecture §6.1, §6.5):
 //   published → 200, indexable · old slug → 301 to the current one
@@ -229,6 +230,9 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
                 <dd className="mt-0.5 font-semibold">{formatDate(new Date(listing.updatedAt), dateLang)}</dd>
               </div>
             </dl>
+            <Suspense fallback={null}>
+              <ReportLink slug={listing.slug} label={t.detail.report} />
+            </Suspense>
           </Section>
         </div>
 

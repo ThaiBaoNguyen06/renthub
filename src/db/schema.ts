@@ -5,6 +5,7 @@ import {
 } from "drizzle-orm/pg-core";
 // Relative import: drizzle-kit loads this file without the "@/" path alias.
 import { AMENITIES, FURNISHINGS } from "../domain/listing-features";
+import { REPORT_REASONS, REPORT_STATUSES } from "../domain/report";
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -42,6 +43,8 @@ export const propertyRequestStatus = pgEnum("property_request_status",
 export const listingStatus = pgEnum("listing_status", ["draft", "published", "archived"]);
 export const enquiryStatus = pgEnum("enquiry_status", ["new", "contacted", "closed"]);
 export const furnishing = pgEnum("furnishing", FURNISHINGS);
+export const reportReason = pgEnum("report_reason", REPORT_REASONS);
+export const reportStatus = pgEnum("report_status", REPORT_STATUSES);
 
 // ---------- Hồ sơ của Host ----------
 export const propertyRequests = pgTable("property_requests", {
@@ -169,6 +172,21 @@ export const savedListings = pgTable("saved_listings", {
 }, (t) => [
   // Khóa chính gồm 2 cột: một client không thể lưu cùng một tin 2 lần
   primaryKey({ columns: [t.clientId, t.listingId] }),
+]).enableRLS();
+
+// ---------- Báo cáo của Client gửi admin (spec §7) ----------
+export const reports = pgTable("reports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  reporterId: uuid("reporter_id").notNull().references(() => users.id),
+  listingId: uuid("listing_id").references(() => listings.id), // null = không gắn với tin nào
+  reason: reportReason("reason").notNull(),
+  message: text("message").notNull(),
+  status: reportStatus("status").notNull().default("new"),
+  ...timestamps,
+}, (t) => [
+  index("reports_status_created_idx").on(t.status, t.createdAt),
+  index("reports_reporter_idx").on(t.reporterId),
+  check("reports_message_length", sql`char_length(${t.message}) between 10 and 1000`),
 ]).enableRLS();
 
 // ---------- Rate limiting (login / register throttling) ----------

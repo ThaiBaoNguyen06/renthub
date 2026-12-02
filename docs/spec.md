@@ -114,6 +114,19 @@ The following real-world flow must work end to end:
 
 The system must also be verified to block access to other users' data and to block invalid status transitions.
 
+## 7. Reports to the admin (added 2026-12-02, confirmed by the project owner)
+
+A logged-in Client can report a problem to the admin, from the ☰ menu or from a published listing ("Báo cáo tin này", which attaches that listing).
+
+Statuses: `new → in_progress → resolved`.
+
+- A report has a reason (wrong listing information, suspected scam, problem with an agent, website error, other) and a description of 10–1000 characters.
+- Only the Client who sent it and admins can see a report. Agents and Hosts never can: the report may be about them.
+- Only admins change the status. The sender and the status are set by the server.
+- At most 5 reports per hour per Client.
+- Reporting does not take a listing down by itself.
+- Not included: photos, replies inside a report, notifications.
+
 ## Next step
 
 Design the database tables and relationships based on this spec, then implement each feature with tests.

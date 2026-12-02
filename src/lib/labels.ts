@@ -2,6 +2,7 @@
 import type { EnquiryAction } from "@/domain/enquiry";
 import type { Amenity, Furnishing } from "@/domain/listing-features";
 import type { RequestStatus } from "@/domain/property-request";
+import type { ReportAction, ReportReason, ReportStatus } from "@/domain/report";
 
 /** Agent listing form. The public page has its own vi/en labels in src/lib/i18n/messages.ts. */
 export const AMENITY_LABEL: Record<Amenity, string> = {
@@ -79,3 +80,28 @@ export const ENQUIRY_STATUS_STYLE = {
   contacted: "bg-green-50 text-green-700",
   closed: "bg-slate-100 text-slate-500",
 } as const;
+
+export const REPORT_REASON_LABEL: Record<ReportReason, string> = {
+  false_info: "Tin đăng sai sự thật",
+  scam: "Nghi ngờ lừa đảo",
+  agent: "Vấn đề với môi giới",
+  website: "Lỗi website",
+  other: "Khác",
+};
+
+export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
+  new: "Mới",
+  in_progress: "Đang xử lý",
+  resolved: "Đã xong",
+};
+
+export const REPORT_STATUS_STYLE: Record<ReportStatus, string> = {
+  new: "bg-blue-50 text-blue-700",
+  in_progress: "bg-amber-50 text-amber-800",
+  resolved: "bg-green-50 text-green-700",
+};
+
+export const REPORT_ACTION_LABEL: Record<ReportAction, string> = {
+  start: "Bắt đầu xử lý",
+  resolve: "Đánh dấu đã xong",
+};

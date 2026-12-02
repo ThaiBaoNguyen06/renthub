@@ -16,6 +16,7 @@
 | `enquiries` | Contact requests from Clients on published listings |
 | `enquiry_messages` | Messages between the Client and the Agent of an enquiry |
 | `saved_listings` | Listings a Client has saved |
+| `reports` | Problems a Client reports to the admin |
 | `rate_limits` | Attempt counters for login / register / message throttling (no relations) |
 
 ```mermaid
@@ -32,6 +33,8 @@ erDiagram
   users ||--o{ enquiries : "client_id"
   enquiries ||--o{ enquiry_messages : "enquiry_id"
   users ||--o{ enquiry_messages : "sender_id"
+  users ||--o{ reports : "reporter_id"
+  listings |o--o{ reports : "listing_id"
   users ||--o{ saved_listings : "client_id"
   listings ||--o{ saved_listings : "listing_id"
 ```
@@ -54,6 +57,8 @@ erDiagram
 | `listing_status` | `draft`, `published`, `archived` |
 | `enquiry_status` | `new`, `contacted`, `closed` |
 | `furnishing` | `full`, `basic`, `none` |
+| `report_reason` | `false_info`, `scam`, `agent`, `website`, `other` |
+| `report_status` | `new`, `in_progress`, `resolved` |
 
 ## Tables
 
@@ -217,6 +222,22 @@ Sending locks the enquiry row (`SELECT … FOR UPDATE`), so within one conversat
 | `created_at` | timestamptz not null | |
 
 Primary key: `(client_id, listing_id)`.
+
+### `reports`
+
+Problems a Client reports to the admin (spec §7, migration 0010). Readable only by the reporter and admins.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `reporter_id` | uuid not null → `users.id` | Set by the server from the session |
+| `listing_id` | uuid → `listings.id` | Null for a general report; must be `published` when created |
+| `reason` | `report_reason` not null | |
+| `message` | text not null | CHECK 10–1000 characters |
+| `status` | `report_status` not null, default `new` | Changed only by admins: `new → in_progress → resolved` (`src/domain/report.ts`) |
+| `created_at`, `updated_at` | timestamptz not null | |
+
+Indexes: `(status, created_at)`, `(reporter_id)`.
 
 ### `rate_limits`
 

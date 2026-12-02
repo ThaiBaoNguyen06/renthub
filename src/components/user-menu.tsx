@@ -27,7 +27,7 @@ export async function UserMenu({ locale }: { locale: Locale }) {
         {name.charAt(0) || <UserIcon />}
         {isClient && <Suspense fallback={null}><ClientUnread label={t.menu.unread} /></Suspense>}
       </Link>
-      <SiteMenu locale={locale} user={{ name, dashboardHref: href, messagesHref: isClient ? "/account/enquiries" : undefined }} />
+      <SiteMenu locale={locale} user={{ name, dashboardHref: href, isClient }} />
     </div>
   );
 }
