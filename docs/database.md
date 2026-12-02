@@ -155,6 +155,10 @@ Written in the **same transaction** as the status update on `property_requests`.
 | `min_lease_months` | smallint, CHECK 1–60 | Rental term, optional |
 | `furnishing` | `furnishing` | Rental term, optional |
 | `available_from` | date | Rental term, optional; null or a past date = available now |
+| `electricity_price` | integer, CHECK 0–100,000 | VND per kWh, optional; null = unknown, 0 = no extra charge (same for the next two) |
+| `water_price` | integer, CHECK 0–1,000,000 | VND per `water_unit`, optional |
+| `water_unit` | `water_unit` (`m3`, `person`) not null, default `m3` | `person` = per person per month |
+| `management_fee` | integer, CHECK 0–100,000,000 | VND per month for the whole home, optional |
 | `amenities` | text[] not null, default `'{}'` | CHECK: only the 11 keys in `src/domain/listing-features.ts` (`wifi`, `air_conditioning`, `washing_machine`, `fridge`, `kitchen`, `water_heater`, `balcony`, `elevator`, `parking`, `security`, `pets_allowed`) |
 | `published_at` | timestamptz | Set when first published |
 | `created_at`, `updated_at` | timestamptz not null | |
@@ -163,7 +167,7 @@ Indexes: `(status, published_at desc)`, `(ward_id)`, `(monthly_price)`.
 
 The managing Agent is **not stored** here: it is always `property_requests.assigned_agent_id` of the linked request. This avoids two places disagreeing about who owns the listing.
 
-Publishing requires: `title`, `monthly_price`, `ward_id` filled, and at least one row in `listing_images`. Checked in the service. Rental terms and amenities (added 2026-12-02, migration 0008) are optional and never block publishing.
+Publishing requires: `title`, `monthly_price`, `ward_id` filled, and at least one row in `listing_images`. Checked in the service. Rental terms and amenities (added 2026-12-02, migration 0008) and costs (migration 0012) are optional and never block publishing.
 
 ### `listing_images`
 
@@ -287,7 +291,7 @@ One atomic `INSERT … ON CONFLICT (key) DO UPDATE` per attempt: the count resta
 | Only the Client and the managing Agent see a conversation | Every message query goes through the same ownership condition as the enquiry itself |
 | One live viewing per Client and listing | One open enquiry per Client and listing + a check under the enquiry row lock |
 | No two confirmed viewings at once for an Agent | Check under an advisory lock per Agent |
-| Internal notes not public | Notes live only on `property_requests`; public pages read only `listings` |
+| Internal notes not public | Notes live only on `property_requests`; public pages read only `listings`, plus the managing Agent's name (`getListingAgent`) |
 
 ## Supabase notes
 

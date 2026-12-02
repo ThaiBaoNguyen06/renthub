@@ -20,6 +20,19 @@ export type Amenity = (typeof AMENITIES)[number];
 export const FURNISHINGS = ["full", "basic", "none"] as const;
 export type Furnishing = (typeof FURNISHINGS)[number];
 
+/** "person" = per person per month. */
+export const WATER_UNITS = ["m3", "person"] as const;
+export type WaterUnit = (typeof WATER_UNITS)[number];
+
+/** Running costs in VND (spec §4). null = unknown, 0 = no extra charge. Same maximums as the DB CHECKs. */
+export type ListingCosts = {
+  electricityPrice: number | null; // per kWh
+  waterPrice: number | null; // per waterUnit
+  waterUnit: WaterUnit;
+  managementFee: number | null; // per month
+};
+export const COST_MAX = { electricityPrice: 100_000, waterPrice: 1_000_000, managementFee: 100_000_000 } as const;
+
 /** All optional: older listings have none of them, and the page hides empty sections. */
 export type RentalTerms = {
   depositMonths: number | null; // 0–12

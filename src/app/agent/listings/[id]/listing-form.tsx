@@ -87,6 +87,28 @@ export function ListingForm({ action, wards, initial, editable }: Props) {
         </fieldset>
 
         <fieldset className="rounded border border-line p-4">
+          <legend className="px-1 font-semibold">Chi phí <span className="text-sm font-normal text-ink-muted">(không bắt buộc)</span></legend>
+          <p className="mb-4 text-sm text-ink-muted">Để trống nếu chưa rõ (tin sẽ ghi “Hỏi môi giới”). Ghi 0 nếu không thu thêm.</p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Phí quản lý mỗi tháng, cả căn (₫)" error={err("managementFee")}>
+              <input name="managementFee" inputMode="numeric" defaultValue={values.managementFee} placeholder="VD: 1.200.000" className={input} />
+            </Field>
+            <Field label="Giá điện mỗi kWh (₫)" error={err("electricityPrice")}>
+              <input name="electricityPrice" inputMode="numeric" defaultValue={values.electricityPrice} placeholder="VD: 3.500" className={input} />
+            </Field>
+            <Field label="Giá nước (₫)" error={err("waterPrice")}>
+              <input name="waterPrice" inputMode="numeric" defaultValue={values.waterPrice} placeholder="VD: 20.000" className={input} />
+            </Field>
+            <Field label="Nước tính theo" error={err("waterUnit")}>
+              <select name="waterUnit" defaultValue={values.waterUnit} className={input}>
+                <option value="m3">Khối (m³)</option>
+                <option value="person">Người mỗi tháng</option>
+              </select>
+            </Field>
+          </div>
+        </fieldset>
+
+        <fieldset className="rounded border border-line p-4">
           <legend className="px-1 font-semibold">Tiện ích</legend>
           <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
             {AMENITIES.map((a) => (

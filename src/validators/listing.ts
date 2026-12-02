@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AMENITIES, FURNISHINGS } from "@/domain/listing-features";
+import { AMENITIES, COST_MAX, FURNISHINGS, WATER_UNITS } from "@/domain/listing-features";
 import { propertyRequestSchema } from "./property-request";
 
 const blankToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
@@ -27,6 +27,22 @@ export const rentalTermsSchema = z.object({
   ),
 });
 
+/** Optional amount in VND, typed as "3500" or "3.500"; blank means unknown, 0 means no extra charge. */
+const optionalVnd = (max: number, label: string) =>
+  z.preprocess(
+    (v) => (blankToNull(v) == null ? null : Number(String(v).replace(/[.,\s]/g, ""))),
+    z.number(`${label} phải là số`).int(`${label} phải là số nguyên`).min(0, `${label} không hợp lệ`)
+      .max(max, `${label} tối đa ${max.toLocaleString("vi-VN")} ₫`).nullable(),
+  );
+
+/** Running costs (spec §4): all optional. */
+export const listingCostsSchema = z.object({
+  electricityPrice: optionalVnd(COST_MAX.electricityPrice, "Giá điện"),
+  waterPrice: optionalVnd(COST_MAX.waterPrice, "Giá nước"),
+  waterUnit: z.enum(WATER_UNITS, "Cách tính nước không hợp lệ").default("m3"),
+  managementFee: optionalVnd(COST_MAX.managementFee, "Phí quản lý"),
+});
+
 /**
  * What an Agent may edit on a listing. Reuses the Host form rules for shared fields.
  * No address line (only the street name is public), no status, no slug: the server sets those.
@@ -50,7 +66,8 @@ export const listingSchema = propertyRequestSchema
         .nullable().default(null),
     ),
   })
-  .extend(rentalTermsSchema.shape);
+  .extend(rentalTermsSchema.shape)
+  .extend(listingCostsSchema.shape);
 
 /** Price page: one field, same rules as the full form. */
 export const listingPriceSchema = listingSchema.pick({ monthlyPrice: true });

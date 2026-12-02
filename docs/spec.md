@@ -81,7 +81,10 @@ An `archived` listing can go back to `draft` to be edited and republished.
 - The assigned Agent creates and manages the Listing.
 - The Listing stores its own public content: title, description, price, location and photos. Internal notes are never made public.
 - A Listing may also store rental terms (deposit in months, minimum lease in months, furnishing, available-from date) and a list of amenities (added 2026-12-02, confirmed by the project owner). All are optional, and none is required to publish.
-- The managing Agent can edit a Listing's content (title, price, size, rooms, description, rental terms, amenities) while it is `draft` or `published` (changed 2026-12-02, confirmed by the project owner). Saving a `published` Listing updates the public page immediately. Photos can only be changed in `draft`. The Host's original Property Request is never changed by these edits.
+- A Listing may also store its running costs (added 2026-12-02, confirmed by the project owner): electricity (₫ per kWh), water (₫ per m³ or per person per month) and management fee (₫ per month). All are optional. Empty means unknown, and the public page says to ask the Agent; 0 means no extra charge.
+- The public page adds up only what is known for sure: rent + management fee as the fixed monthly amount, and deposit + first month's rent as the amount needed to move in. It never estimates electricity or water use. A Listing with no costs and no deposit shows no cost section.
+- The public page shows who manages the Listing: the Agent's name and how many published Listings they manage. Phone and email stay private; Clients reach the Agent through the conversation or a viewing. A disabled Agent is not shown.
+- The managing Agent can edit a Listing's content (title, price, size, rooms, description, rental terms, costs, amenities) while it is `draft` or `published` (changed 2026-12-02, confirmed by the project owner). Saving a `published` Listing updates the public page immediately. Photos can only be changed in `draft`. The Host's original Property Request is never changed by these edits.
 - A Listing can only be published when all required fields are filled and it has at least one photo.
 - Only `published` listings appear on the marketplace; a listing is taken down by archiving it.
 

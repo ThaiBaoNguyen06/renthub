@@ -150,8 +150,27 @@ const vi = {
     readMore: "Xem thêm",
     readLess: "Thu gọn",
     termsTitle: "Điều kiện thuê",
-    deposit: "Tiền cọc",
-    months: (n: number) => (n === 0 ? "Không cọc" : `${n} tháng`),
+    months: (n: number) => `${n} tháng`,
+    costs: {
+      title: "Chi phí",
+      monthly: "Hằng tháng",
+      rent: "Tiền thuê",
+      managementFee: "Phí quản lý",
+      fixedTotal: "Cố định mỗi tháng",
+      electricity: "Điện",
+      perKwh: "/ kWh",
+      water: "Nước",
+      perWaterUnit: { m3: "/ m³", person: "/ người / tháng" },
+      moveIn: "Khi dọn vào",
+      deposit: (n: number | null) => (n ? `Tiền cọc (${n} tháng)` : "Tiền cọc"),
+      noDeposit: "Không cọc",
+      firstMonth: "Tiền thuê tháng đầu",
+      moveInTotal: "Cần chuẩn bị",
+      free: "Không thu thêm",
+      unknown: "Hỏi môi giới",
+    },
+    agentRole: "Môi giới phụ trách",
+    agentListings: (n: number) => `${n} tin đang cho thuê`,
     minLease: "Thời hạn tối thiểu",
     furnishing: "Nội thất",
     furnishings: { full: "Đầy đủ", basic: "Cơ bản", none: "Không nội thất" },
@@ -388,8 +407,27 @@ const en: Messages = {
     readMore: "Show more",
     readLess: "Show less",
     termsTitle: "Rental terms",
-    deposit: "Deposit",
-    months: (n) => (n === 0 ? "No deposit" : `${n} ${n === 1 ? "month" : "months"}`),
+    months: (n) => `${n} ${n === 1 ? "month" : "months"}`,
+    costs: {
+      title: "Costs",
+      monthly: "Every month",
+      rent: "Rent",
+      managementFee: "Management fee",
+      fixedTotal: "Fixed monthly total",
+      electricity: "Electricity",
+      perKwh: "/ kWh",
+      water: "Water",
+      perWaterUnit: { m3: "/ m³", person: "/ person / month" },
+      moveIn: "To move in",
+      deposit: (n) => (n ? `Deposit (${n} ${n === 1 ? "month" : "months"})` : "Deposit"),
+      noDeposit: "No deposit",
+      firstMonth: "First month's rent",
+      moveInTotal: "Amount to prepare",
+      free: "No extra charge",
+      unknown: "Ask the agent",
+    },
+    agentRole: "Managing agent",
+    agentListings: (n) => `${n} ${n === 1 ? "home" : "homes"} for rent`,
     minLease: "Minimum lease",
     furnishing: "Furnishing",
     furnishings: { full: "Fully furnished", basic: "Basic", none: "Unfurnished" },
@@ -497,6 +535,11 @@ export const MESSAGES: Record<Locale, Messages> = { vi, en };
 
 export function getMessages(locale: Locale = DEFAULT_LOCALE): Messages {
   return MESSAGES[locale];
+}
+
+/** Exact amount, for costs that people add up: 1_250_000 → "1.250.000 ₫" / "1,250,000 ₫" */
+export function formatVnd(vnd: number, locale: Locale = DEFAULT_LOCALE): string {
+  return `${vnd.toLocaleString(locale === "en" ? "en-US" : "vi-VN")} ₫`;
 }
 
 /** 15_000_000 → "15 triệu" / "15M ₫"; 7_500_000 → "7,5 triệu" / "7.5M ₫"; 800_000 → "800.000 ₫" / "800,000 ₫" */

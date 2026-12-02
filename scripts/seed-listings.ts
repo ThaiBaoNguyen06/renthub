@@ -82,6 +82,14 @@ const TERMS: Record<string, Partial<Omit<RentalTerms, "amenities">> & { amenitie
   },
 };
 
+/** Sample running costs by type: managed buildings charge a fee per m², rooms charge water per person. */
+function sampleCosts(d: (typeof DEMO)[number]) {
+  const managed = d.type === "apartment" || d.type === "studio";
+  return d.type === "room"
+    ? { electricityPrice: 4_000, waterPrice: 100_000, waterUnit: "person" as const, managementFee: 0 }
+    : { electricityPrice: 3_500, waterPrice: 20_000, waterUnit: "m3" as const, managementFee: managed ? d.area * 16_000 : 0 };
+}
+
 /** Fills the sample terms on demo listings that have none yet; never overwrites what an Agent entered. */
 async function applyTerms(db: ReturnType<typeof drizzle>) {
   const demoRequests = db.select({ id: propertyRequests.id }).from(propertyRequests)
@@ -95,6 +103,15 @@ async function applyTerms(db: ReturnType<typeof drizzle>) {
       ))
       .returning({ id: listings.id });
     console.log(`${updated.length ? "✓" : "–"} terms: ${title}`);
+  }
+  for (const d of DEMO) {
+    const updated = await db.update(listings).set(sampleCosts(d))
+      .where(and(
+        eq(listings.title, d.title), inArray(listings.propertyRequestId, demoRequests),
+        isNull(listings.electricityPrice), isNull(listings.waterPrice), isNull(listings.managementFee),
+      ))
+      .returning({ id: listings.id });
+    console.log(`${updated.length ? "✓" : "–"} costs: ${d.title}`);
   }
 }
 

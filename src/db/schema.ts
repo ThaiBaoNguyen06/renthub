@@ -4,7 +4,7 @@ import {
   date, smallint, text, timestamp, uuid, varchar,
 } from "drizzle-orm/pg-core";
 // Relative import: drizzle-kit loads this file without the "@/" path alias.
-import { AMENITIES, FURNISHINGS } from "../domain/listing-features";
+import { AMENITIES, COST_MAX, FURNISHINGS, WATER_UNITS } from "../domain/listing-features";
 import { REPORT_REASONS, REPORT_STATUSES } from "../domain/report";
 
 const timestamps = {
@@ -44,6 +44,7 @@ export const listingStatus = pgEnum("listing_status", ["draft", "published", "ar
 export const enquiryStatus = pgEnum("enquiry_status", ["new", "contacted", "closed"]);
 export const viewingStatus = pgEnum("viewing_status", ["pending", "proposed", "confirmed", "declined", "cancelled"]);
 export const furnishing = pgEnum("furnishing", FURNISHINGS);
+export const waterUnit = pgEnum("water_unit", WATER_UNITS);
 export const reportReason = pgEnum("report_reason", REPORT_REASONS);
 export const reportStatus = pgEnum("report_status", REPORT_STATUSES);
 
@@ -111,6 +112,11 @@ export const listings = pgTable("listings", {
   minLeaseMonths: smallint("min_lease_months"),
   furnishing: furnishing("furnishing"),
   availableFrom: date("available_from", { mode: "string" }), // "YYYY-MM-DD"
+  // Chi phí (spec §4), VND: null = chưa rõ, 0 = không thu thêm
+  electricityPrice: integer("electricity_price"), // mỗi kWh
+  waterPrice: integer("water_price"),             // mỗi water_unit
+  waterUnit: waterUnit("water_unit").notNull().default("m3"),
+  managementFee: integer("management_fee"),       // mỗi tháng, cả căn
   amenities: text("amenities").array().notNull().default(sql`'{}'::text[]`),
   publishedAt: timestamp("published_at", { withTimezone: true }),
   ...timestamps,
@@ -121,6 +127,9 @@ export const listings = pgTable("listings", {
   check("listings_price_positive", sql`${t.monthlyPrice} > 0`),
   check("listings_deposit_months_range", sql`${t.depositMonths} between 0 and 12`),
   check("listings_min_lease_months_range", sql`${t.minLeaseMonths} between 1 and 60`),
+  check("listings_electricity_price_range", sql`${t.electricityPrice} between 0 and ${sql.raw(String(COST_MAX.electricityPrice))}`),
+  check("listings_water_price_range", sql`${t.waterPrice} between 0 and ${sql.raw(String(COST_MAX.waterPrice))}`),
+  check("listings_management_fee_range", sql`${t.managementFee} between 0 and ${sql.raw(String(COST_MAX.managementFee))}`),
   check("listings_amenities_known",
     sql`${t.amenities} <@ ARRAY[${sql.raw(AMENITIES.map((a) => `'${a}'`).join(", "))}]::text[]`),
 ]).enableRLS();
