@@ -24,6 +24,7 @@ async function AccountDetails() {
     <>
     {user.role === "client" && (
       <div className="mt-4 flex flex-wrap gap-3">
+        <Link href="/account/viewings" className="rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">Lịch hẹn xem nhà →</Link>
         <Link href="/account/saved" className="rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">Tin đã lưu →</Link>
         <Link href="/account/enquiries" className="flex items-center gap-2 rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">
           Tin nhắn →

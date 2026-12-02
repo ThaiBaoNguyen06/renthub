@@ -106,6 +106,29 @@ Every enquiry is also a conversation between its Client and the Agent who manage
 - New messages appear within about 5 seconds while the conversation is open. Unread messages show as a number in the menus and lists.
 - Not included: photos and files, editing or deleting messages, typing indicators, email / Zalo / push notifications, Host–Agent chat.
 
+### Viewings (added 2026-12-02, confirmed by the project owner)
+
+A Client books a time to see the home, from the listing page or from the conversation. Both lead to the same appointment, which belongs to the enquiry: booking without an open enquiry creates one.
+
+| Status | Meaning and next actions |
+|---|---|
+| `pending` | Waiting for the Agent: confirms → `confirmed`, proposes another time → `proposed`, declines → `declined`. The Client can cancel. |
+| `proposed` | The Agent suggested another time: the Client accepts → `confirmed`. Both can cancel. |
+| `confirmed` | Agreed. The Agent can still propose another time → `proposed`. Both can cancel. |
+| `declined`, `cancelled` | Final. The Client can book again. |
+
+- Nothing can change once the start time has passed. A `confirmed` viewing in the past counts as done; there is no extra status for it.
+- Times are Vietnam time, start on the hour or half hour, and last 30 minutes between 8:00 and 20:00 (last start 19:30). They must be at least 2 hours and at most 14 days ahead. The same rules apply to a time the Agent proposes.
+- A Client has at most one live viewing (`pending`, `proposed` or `confirmed`, not yet started) per listing, and books only on `published` listings. At most 10 bookings per hour per Client.
+- An Agent cannot have two `confirmed` viewings at the same time.
+- Declining, and cancelling by the Agent, need a reason, which the Client sees.
+- Only the Client and the Agent who manages the listing see a viewing. The status and the people are set by the server.
+- Every step writes a message in the conversation, so the usual unread numbers tell the other side.
+- An enquiry with a live viewing cannot be closed.
+- The exact address is never shown automatically: the Agent sends it in the conversation.
+- If the listing is taken down, existing viewings stay; the Agent cancels them if needed.
+- Not included: reminders, email / Zalo / push notifications, calendar sync, showing the Agent's free times.
+
 ## 6. MVP completion criteria
 
 The following real-world flow must work end to end:

@@ -80,6 +80,9 @@ export const FileIcon = ({ className = "h-6 w-6" }: IconProps) => (
 export const ChartIcon = ({ className = "h-6 w-6" }: IconProps) => (
   <svg {...base} className={className}><path d="M4 20h16M7 16v-5M12 16V6M17 16V9" /></svg>
 );
+export const CalendarIcon = ({ className = "h-6 w-6" }: IconProps) => (
+  <svg {...base} className={className}><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /><path d="m9 16 2 2 4-4" /></svg>
+);
 export const MessageIcon = ({ className = "h-6 w-6" }: IconProps) => (
   <svg {...base} className={className}><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M8 8h8M8 12h5" /></svg>
 );

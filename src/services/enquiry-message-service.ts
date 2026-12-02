@@ -7,7 +7,7 @@ import type { Actor } from "@/domain/property-request";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
 import { hit, LIMITS } from "@/lib/rate-limit";
-import { handledBy } from "./enquiry-service";
+import { handledBy, type Tx } from "./enquiry-service";
 
 // The conversation on an enquiry (spec §5 "Messages"). Only two people ever get in:
 // the Client who sent it and the Agent who manages the listing. Every query goes through visibleTo().
@@ -18,12 +18,12 @@ export type ChatMessage = { id: number; body: string; mine: boolean; time: strin
 const HISTORY_LIMIT = 500;
 const POLL_LIMIT = 200;
 
-function sideOf(actor: Actor): "client" | "agent" {
+export function sideOf(actor: Actor): "client" | "agent" {
   if (actor.role !== "client" && actor.role !== "agent") throw new ForbiddenError();
   return actor.role;
 }
 
-function visibleTo(actor: Actor) {
+export function visibleTo(actor: Actor) {
   return sideOf(actor) === "client" ? eq(enquiries.clientId, actor.id) : handledBy(actor);
 }
 
@@ -71,8 +71,29 @@ export async function getConversation(actor: Actor, enquiryId: string) {
   };
 }
 
+/**
+ * Writes one message inside a transaction that has already locked the enquiry row.
+ * Also used for viewing updates (viewing-service.ts), which do not count towards the message limit.
+ */
+export async function postMessage(tx: Tx, actor: Actor, enquiryId: string, current: EnquiryStatus, body: string) {
+  const effect = messageEffect(current, sideOf(actor));
+  if (!effect.ok) throw new ConflictError("Yêu cầu này đã đóng, không thể nhắn thêm");
+
+  // clock_timestamp(): now() is when the transaction began, before waiting for the lock.
+  const [message] = await tx.insert(enquiryMessages)
+    .values({ enquiryId, senderId: actor.id, body, createdAt: sql`clock_timestamp()` }).returning(columns);
+
+  let status: EnquiryStatus = current;
+  if (effect.action) {
+    const check = canTransitionEnquiry(current, effect.action);
+    if (!check.ok) throw new ConflictError("Yêu cầu đã thay đổi, vui lòng tải lại trang");
+    status = check.to;
+    await tx.update(enquiries).set({ status }).where(eq(enquiries.id, enquiryId));
+  }
+  return { message, statusChanged: status !== current };
+}
+
 export async function sendMessage(actor: Actor, enquiryId: string, body: string) {
-  const side = sideOf(actor);
   // Ownership first, so a stranger learns nothing and uses up no quota.
   const [own] = await db.select({ id: enquiries.id }).from(enquiries)
     .where(and(eq(enquiries.id, enquiryId), visibleTo(actor))).limit(1);
@@ -88,21 +109,8 @@ export async function sendMessage(actor: Actor, enquiryId: string, body: string)
       .where(and(eq(enquiries.id, enquiryId), visibleTo(actor))).for("update");
     if (!row) throw new NotFoundError("Không tìm thấy cuộc trò chuyện");
 
-    const effect = messageEffect(row.status, side);
-    if (!effect.ok) throw new ConflictError("Yêu cầu này đã đóng, không thể nhắn thêm");
-
-    // clock_timestamp(): now() is when the transaction began, before waiting for the lock.
-    const [message] = await tx.insert(enquiryMessages)
-      .values({ enquiryId, senderId: actor.id, body, createdAt: sql`clock_timestamp()` }).returning(columns);
-
-    let status: EnquiryStatus = row.status;
-    if (effect.action) {
-      const check = canTransitionEnquiry(row.status, effect.action);
-      if (!check.ok) throw new ConflictError("Yêu cầu đã thay đổi, vui lòng tải lại trang");
-      status = check.to;
-      await tx.update(enquiries).set({ status }).where(eq(enquiries.id, enquiryId));
-    }
-    return { message: toChatMessage(actor, row.clientId, message), statusChanged: status !== row.status };
+    const { message, statusChanged } = await postMessage(tx, actor, enquiryId, row.status, body);
+    return { message: toChatMessage(actor, row.clientId, message), statusChanged };
   });
 }
 

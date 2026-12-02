@@ -42,6 +42,7 @@ export const propertyRequestStatus = pgEnum("property_request_status",
   ["pending", "accepted", "needs_changes", "approved", "rejected", "cancelled"]);
 export const listingStatus = pgEnum("listing_status", ["draft", "published", "archived"]);
 export const enquiryStatus = pgEnum("enquiry_status", ["new", "contacted", "closed"]);
+export const viewingStatus = pgEnum("viewing_status", ["pending", "proposed", "confirmed", "declined", "cancelled"]);
 export const furnishing = pgEnum("furnishing", FURNISHINGS);
 export const reportReason = pgEnum("report_reason", REPORT_REASONS);
 export const reportStatus = pgEnum("report_status", REPORT_STATUSES);
@@ -162,6 +163,21 @@ export const enquiryMessages = pgTable("enquiry_messages", {
 }, (t) => [
   index("enquiry_messages_enquiry_idx").on(t.enquiryId, t.id),
   check("enquiry_messages_body_length", sql`char_length(${t.body}) between 1 and 1000`),
+]).enableRLS();
+
+// ---------- Lịch hẹn xem nhà (spec §5 "Viewings") ----------
+export const viewings = pgTable("viewings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // Client, tin đăng và Agent đều suy ra từ enquiry, không lưu lại lần nữa
+  enquiryId: uuid("enquiry_id").notNull().references(() => enquiries.id, { onDelete: "cascade" }),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  status: viewingStatus("status").notNull().default("pending"),
+  reason: text("reason"), // chỉ Agent ghi: lý do từ chối / huỷ
+  ...timestamps,
+}, (t) => [
+  index("viewings_enquiry_idx").on(t.enquiryId),
+  index("viewings_status_starts_idx").on(t.status, t.startsAt),
+  check("viewings_decline_reason", sql`${t.status} <> 'declined' or coalesce(length(trim(${t.reason})), 0) > 0`),
 ]).enableRLS();
 
 // ---------- Tin đã lưu ----------

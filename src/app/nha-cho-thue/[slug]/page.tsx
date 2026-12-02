@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
@@ -111,7 +112,7 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
     extra.depositMonths != null && { label: t.detail.deposit, value: t.detail.months(extra.depositMonths) },
     extra.minLeaseMonths != null && { label: t.detail.minLease, value: t.detail.months(extra.minLeaseMonths) },
     extra.furnishing && { label: t.detail.furnishing, value: t.detail.furnishings[extra.furnishing] },
-    extra.availableFrom && { label: t.detail.availableFrom, value: availableLabel(extra.availableFrom, dateLang, t.detail.availableNow) },
+    extra.availableFrom && { label: t.detail.availableFrom, value: await availableLabel(extra.availableFrom, dateLang, t.detail.availableNow) },
   ].filter((x): x is { label: string; value: string } => Boolean(x));
 
   return (
@@ -255,7 +256,10 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
   );
 }
 
-function availableLabel(date: string | null, lang: "vi-VN" | "en-GB", now: string) {
+/** Cached: the current time cannot be read while the page is prerendered or prefetched. */
+async function availableLabel(date: string | null, lang: "vi-VN" | "en-GB", now: string) {
+  "use cache";
+  cacheLife("hours");
   if (!date) return now;
   const d = new Date(`${date}T00:00:00+07:00`);
   return d.getTime() <= Date.now() ? now : formatDate(d, lang);

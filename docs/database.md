@@ -58,6 +58,7 @@ erDiagram
 | `enquiry_status` | `new`, `contacted`, `closed` |
 | `furnishing` | `full`, `basic`, `none` |
 | `report_reason` | `false_info`, `scam`, `agent`, `website`, `other` |
+| `viewing_status` | `pending`, `proposed`, `confirmed`, `declined`, `cancelled` |
 | `report_status` | `new`, `in_progress`, `resolved` |
 
 ## Tables
@@ -213,6 +214,23 @@ Index: `(enquiry_id, id)`.
 
 Sending locks the enquiry row (`SELECT … FOR UPDATE`), so within one conversation ids are committed in order: a reader that has seen id N never misses a lower one. The same lock stops a message slipping into an enquiry that is being closed.
 
+### `viewings`
+
+Appointments to see a home (spec §5 "Viewings", migration 0011). Rules in `src/domain/viewing.ts`.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `enquiry_id` | uuid not null → `enquiries.id`, ON DELETE CASCADE | Gives the Client, the listing and (through the request) the Agent; none of them is stored again |
+| `starts_at` | timestamptz not null | Overwritten when the Agent proposes another time; the old one stays readable in the conversation |
+| `status` | `viewing_status` not null, default `pending` | |
+| `reason` | text | Set only by the Agent: why it was declined or cancelled. CHECK: required when `declined` |
+| `created_at`, `updated_at` | timestamptz not null | |
+
+Indexes: `(enquiry_id)`, `(status, starts_at)`.
+
+Every change locks the enquiry row first (`SELECT … FOR UPDATE`), so there is never more than one live viewing per enquiry, and the enquiry cannot be closed in between. Confirming also takes `pg_advisory_xact_lock` per Agent before checking for a clash.
+
 ### `saved_listings`
 
 | Column | Type | Notes |
@@ -267,6 +285,8 @@ One atomic `INSERT … ON CONFLICT (key) DO UPDATE` per attempt: the count resta
 | Listing only from approved request | Service checks request status inside the create transaction |
 | Only published listings are public | Public queries filter `status = 'published'` |
 | Only the Client and the managing Agent see a conversation | Every message query goes through the same ownership condition as the enquiry itself |
+| One live viewing per Client and listing | One open enquiry per Client and listing + a check under the enquiry row lock |
+| No two confirmed viewings at once for an Agent | Check under an advisory lock per Agent |
 | Internal notes not public | Notes live only on `property_requests`; public pages read only `listings` |
 
 ## Supabase notes

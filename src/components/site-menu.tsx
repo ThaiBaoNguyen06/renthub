@@ -10,6 +10,7 @@ import { GlobeIcon, MenuIcon } from "./icons";
 type MenuUser = { name: string; dashboardHref: string; isClient: boolean } | null;
 
 const CLIENT_LINKS = [
+  { href: "/account/viewings", label: "viewings" },
   { href: "/account/enquiries", label: "messages" },
   { href: "/account/saved", label: "saved" },
   { href: "/account/reports", label: "report" },

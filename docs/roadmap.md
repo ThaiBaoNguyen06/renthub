@@ -128,6 +128,7 @@ gantt
 - [x] Agent: enquiries inbox for own listings; `new → contacted → closed`
 - [x] Tests: client sees only own enquiries; agent only enquiries on own listings
 - [x] Client–Agent messages on each enquiry, unread counts (spec §5 "Messages", added 2026-12-02; migration 0009)
+- [x] Viewings: book from the listing or the conversation, Agent confirms / proposes / declines, "Lịch hẹn" pages for both (spec §5 "Viewings", added 2026-12-02; migration 0011)
 - [x] Client reports to the admin, admin report list (spec §7, added 2026-12-02; migration 0010)
 
 **Done when:** the full spec §6 flow works manually.

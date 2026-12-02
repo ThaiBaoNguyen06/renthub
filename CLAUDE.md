@@ -68,6 +68,9 @@ Use the role names from the spec: `host`, `agent`, `client`, plus `admin`.
 **Enquiry** (contact request from a Client):
 `new → contacted → closed`.
 
+**Viewing** (appointment on an enquiry):
+`pending → confirmed | proposed | declined`; `proposed ⇄ confirmed`; live ones can be `cancelled`.
+
 Full transition tables and conditions: see the spec.
 
 ## Mandatory rules (enforced on the backend)

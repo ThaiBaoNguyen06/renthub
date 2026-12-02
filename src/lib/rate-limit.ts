@@ -12,6 +12,7 @@ export const LIMITS = {
   loginIp: { action: "login-ip", max: 20, windowSec: 15 * 60 },
   registerIp: { action: "register-ip", max: 5, windowSec: 60 * 60 },
   enquiryMessage: { action: "enquiry-message", max: 20, windowSec: 60 }, // subject: user id
+  viewing: { action: "viewing", max: 10, windowSec: 60 * 60 }, // subject: user id
   report: { action: "report", max: 5, windowSec: 60 * 60 }, // subject: user id
 } as const;
 
