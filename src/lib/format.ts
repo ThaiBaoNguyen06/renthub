@@ -1,8 +1,8 @@
 // The server (Vercel) runs in UTC: always show times in Vietnam time.
 const VN_TZ = "Asia/Ho_Chi_Minh";
 
-export function formatDate(d: Date): string {
-  return d.toLocaleDateString("vi-VN", { timeZone: VN_TZ });
+export function formatDate(d: Date, lang: "vi-VN" | "en-GB" = "vi-VN"): string {
+  return d.toLocaleDateString(lang, { timeZone: VN_TZ });
 }
 
 export function formatDateTime(d: Date): string {

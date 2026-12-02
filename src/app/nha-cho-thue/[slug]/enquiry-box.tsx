@@ -6,7 +6,8 @@ import { getMyEnquiryForListing, getProfilePhone } from "@/services/enquiry-serv
 import { sendEnquiryAction } from "./actions";
 import { EnquiryForm } from "./enquiry-form";
 
-const box = "mt-8 rounded-2xl border border-line p-5 shadow-pill";
+// Sits inside the price card on the listing page, under the price.
+const box = "mt-5 border-t border-line pt-5";
 
 /**
  * The only per-visitor part of the (otherwise prerendered, shared) listing page.
