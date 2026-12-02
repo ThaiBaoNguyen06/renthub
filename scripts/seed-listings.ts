@@ -1,10 +1,10 @@
 // Dev only: published demo listings with real photos in Supabase Storage.
 // Each one goes through the real lifecycle: request (approved by agent1, with history) → listing → photos → published.
-// Run: npm run db:seed-listings   (after npm run db:seed). Re-running only refreshes the sample rental terms.
+// Run: npm run db:seed-listings   (after npm run db:seed). Re-running only fills missing sample rental terms.
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { listingImages, listings, propertyRequests, propertyRequestStatusHistory, users, wards } from "../src/db/schema";
@@ -37,8 +37,7 @@ const DEMO: {
   { ward: "tan-thuan", type: "studio", title: "Studio gần cầu Tân Thuận, giờ giấc tự do", price: 6_800_000, area: 32, beds: 1, baths: 1, street: "Trần Xuân Soạn", daysAgo: 6, photos: ["1501183638710-841dd1904471", "1586023492125-27b2c045efd7"] },
 ];
 
-// Sample rental terms + amenities (spec §4, 2026-12-02) for a few demo listings, matched by title.
-// The other demo listings keep none, so the detail page also shows how it looks without them.
+// Sample rental terms + amenities (spec §4, 2026-12-02) for the demo listings, matched by title.
 const TERMS: Record<string, Partial<Omit<RentalTerms, "amenities">> & { amenities: Amenity[] }> = {
   "Căn hộ 2PN view sông Sài Gòn": {
     depositMonths: 2, minLeaseMonths: 12, furnishing: "full", availableFrom: "2026-12-15",
@@ -56,15 +55,44 @@ const TERMS: Record<string, Partial<Omit<RentalTerms, "amenities">> & { amenitie
     depositMonths: 1, minLeaseMonths: 3, furnishing: "none", availableFrom: null,
     amenities: ["wifi", "water_heater", "parking"],
   },
+  // Deposit and lease below match the sample description (1 month, 6 months).
+  "Studio gần cầu Tân Thuận, giờ giấc tự do": {
+    depositMonths: 1, minLeaseMonths: 6, furnishing: "basic", availableFrom: "2026-12-10",
+    amenities: ["wifi", "air_conditioning", "fridge", "kitchen", "water_heater", "parking"],
+  },
+  "Nhà riêng 2PN gần khu chế xuất Tân Thuận": {
+    depositMonths: 1, minLeaseMonths: 6, furnishing: "basic", availableFrom: "2026-12-20",
+    amenities: ["air_conditioning", "kitchen", "water_heater", "parking", "pets_allowed"],
+  },
+  "Căn hộ 2PN gần công viên Hoàng Văn Thụ": {
+    depositMonths: 1, minLeaseMonths: 6, furnishing: "full", availableFrom: "2027-01-05",
+    amenities: ["wifi", "air_conditioning", "washing_machine", "fridge", "kitchen", "water_heater", "balcony", "elevator", "parking", "security"],
+  },
+  "Nhà phố 4 tầng mặt tiền kinh doanh": {
+    depositMonths: 1, minLeaseMonths: 6, furnishing: "none", availableFrom: "2027-01-15",
+    amenities: ["air_conditioning", "kitchen", "water_heater", "balcony", "parking"],
+  },
+  "Biệt thự sân vườn có hồ bơi Phú Mỹ Hưng": {
+    depositMonths: 1, minLeaseMonths: 6, furnishing: "full", availableFrom: "2027-02-01",
+    amenities: ["wifi", "air_conditioning", "washing_machine", "fridge", "kitchen", "water_heater", "balcony", "parking", "security", "pets_allowed"],
+  },
+  "Căn hộ cao cấp 3PN tầng cao": {
+    depositMonths: 1, minLeaseMonths: 6, furnishing: "full", availableFrom: "2026-12-25",
+    amenities: ["wifi", "air_conditioning", "washing_machine", "fridge", "kitchen", "water_heater", "balcony", "elevator", "parking", "security"],
+  },
 };
 
-/** Idempotent: sets the sample terms on the demo listings, whether just created or seeded earlier. */
+/** Fills the sample terms on demo listings that have none yet; never overwrites what an Agent entered. */
 async function applyTerms(db: ReturnType<typeof drizzle>) {
   const demoRequests = db.select({ id: propertyRequests.id }).from(propertyRequests)
     .where(eq(propertyRequests.hostNotes, MARKER));
   for (const [title, terms] of Object.entries(TERMS)) {
     const updated = await db.update(listings).set(terms)
-      .where(and(eq(listings.title, title), inArray(listings.propertyRequestId, demoRequests)))
+      .where(and(
+        eq(listings.title, title), inArray(listings.propertyRequestId, demoRequests),
+        isNull(listings.depositMonths), isNull(listings.minLeaseMonths), isNull(listings.furnishing),
+        isNull(listings.availableFrom), eq(listings.amenities, []),
+      ))
       .returning({ id: listings.id });
     console.log(`${updated.length ? "✓" : "–"} terms: ${title}`);
   }
@@ -87,7 +115,7 @@ async function main() {
     const existing = await db.select({ id: propertyRequests.id }).from(propertyRequests)
       .where(eq(propertyRequests.hostNotes, MARKER)).limit(1);
     if (existing.length) {
-      console.log("Demo listings already exist; only updating their sample rental terms.");
+      console.log("Demo listings already exist; only filling missing sample rental terms.");
       await applyTerms(db);
       return;
     }
