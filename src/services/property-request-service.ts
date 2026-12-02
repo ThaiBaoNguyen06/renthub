@@ -13,6 +13,7 @@ import {
   type RequestStatus,
 } from "@/domain/property-request";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
+import { hit, LIMITS } from "@/lib/rate-limit";
 import type { PropertyRequestInput } from "@/validators/property-request";
 
 const TAKEN_MESSAGE = "Hồ sơ đã được môi giới khác xử lý";
@@ -59,6 +60,9 @@ async function loadState(requestId: string, actor: Actor, action?: RequestAction
 export async function createRequest(actor: Actor, input: PropertyRequestInput) {
   assertHost(actor);
   await assertWardExists(input.wardId);
+  if (!(await hit(LIMITS.propertyRequest, actor.id))) {
+    throw new ValidationError("Bạn đã gửi quá nhiều hồ sơ trong 24 giờ qua, vui lòng thử lại vào ngày mai");
+  }
 
   return db.transaction(async (tx) => {
     const [created] = await tx

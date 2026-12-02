@@ -19,7 +19,7 @@
 | `reports` | Problems a Client reports to the admin |
 | `password_resets` | One-time links for setting a new password |
 | `admin_actions` | What admins did to accounts and listings: who, when, why |
-| `rate_limits` | Attempt counters for login / register / message throttling (no relations) |
+| `rate_limits` | Attempt counters for every limit in architecture §5 "Abuse" except enquiries (no relations) |
 
 ```mermaid
 erDiagram
@@ -313,7 +313,7 @@ Indexes: `(created_at desc)`, `(user_id)`.
 
 ### `rate_limits`
 
-Fixed-window counters behind login, register and message throttling (architecture §5, "Abuse"). Kept in Postgres because serverless instances share no memory.
+Fixed-window counters behind the limits in architecture §5 "Abuse" (enquiries count their own rows instead). Kept in Postgres because serverless instances share no memory.
 
 | Column | Type | Notes |
 |---|---|---|

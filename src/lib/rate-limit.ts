@@ -15,6 +15,10 @@ export const LIMITS = {
   passwordChange: { action: "password-change", max: 5, windowSec: 15 * 60 }, // subject: user id
   enquiryMessage: { action: "enquiry-message", max: 20, windowSec: 60 }, // subject: user id
   viewing: { action: "viewing", max: 10, windowSec: 60 * 60 }, // subject: user id
+  propertyRequest: { action: "property-request", max: 10, windowSec: 24 * 60 * 60 }, // subject: user id
+  imageUpload: { action: "image-upload", max: 60, windowSec: 60 * 60 }, // subject: user id
+  // An open conversation asks about 12 times a minute, more while messages arrive: room for several tabs.
+  messagePoll: { action: "message-poll", max: 120, windowSec: 60 }, // subject: user id
   report: { action: "report", max: 5, windowSec: 60 * 60 }, // subject: user id
 } as const;
 
