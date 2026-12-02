@@ -10,7 +10,7 @@ export async function ReportLink({ slug, label }: { slug: string; label: string 
     <Link
       href={session ? form : `/login?callbackUrl=${encodeURIComponent(form)}`}
       rel="nofollow"
-      className="mt-6 inline-block text-sm text-ink-muted underline underline-offset-2 hover:text-ink"
+      className="mt-6 inline-block text-sm font-medium text-red-600 underline underline-offset-2 hover:text-red-700"
     >
       {label}
     </Link>
