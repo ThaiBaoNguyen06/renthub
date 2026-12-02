@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
-import { getListingBySlug, getSimilarListings, popularListingSlugs } from "@/db/queries/public-listings";
+import { getListingAgent, getListingBySlug, getSimilarListings, popularListingSlugs } from "@/db/queries/public-listings";
 import { AmenityIcon } from "@/components/amenity-icon";
 import { ExpandableText } from "@/components/expandable-text";
 import { AreaIcon, BathIcon, BedIcon, BuildingIcon, MapPinIcon, ShieldCheckIcon } from "@/components/icons";
@@ -21,6 +22,7 @@ import { getLocale, WithLocale } from "@/lib/i18n/server";
 import type { PropertyType } from "@/lib/search-params";
 import { breadcrumbLd, listingLd, listingPath, truncate } from "@/lib/seo";
 import { idSuffix } from "@/lib/slug";
+import { CostTable } from "./cost-table";
 import { EnquiryBox, LoginPrompt } from "./enquiry-box";
 import { ReportLink } from "./report-link";
 
@@ -93,7 +95,10 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
   const type = t.types[listing.type];
   const ward = listing.wardName;
   const wardHref = `/thue-nha-quan-7/${listing.wardSlug}`;
-  const similar = await getSimilarListings(listing.id, listing.wardId, listing.type);
+  const [similar, agent] = await Promise.all([
+    getSimilarListings(listing.id, listing.wardId, listing.type),
+    getListingAgent(listing.id),
+  ]);
   // Structured data stays Vietnamese, like the rest of the SEO metadata.
   const crumbs = [
     { name: "Trang chủ", path: "/" },
@@ -108,11 +113,12 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
   const dateLang = locale === "en" ? "en-GB" : "vi-VN";
   const code = `RH-${idSuffix(listing.id).toUpperCase()}`;
   const terms = [
-    extra.depositMonths != null && { label: t.detail.deposit, value: t.detail.months(extra.depositMonths) },
     extra.minLeaseMonths != null && { label: t.detail.minLease, value: t.detail.months(extra.minLeaseMonths) },
     extra.furnishing && { label: t.detail.furnishing, value: t.detail.furnishings[extra.furnishing] },
-    extra.availableFrom && { label: t.detail.availableFrom, value: availableLabel(extra.availableFrom, dateLang, t.detail.availableNow) },
+    extra.availableFrom && { label: t.detail.availableFrom, value: await availableLabel(extra.availableFrom, dateLang, t.detail.availableNow) },
   ].filter((x): x is { label: string; value: string } => Boolean(x));
+
+  const hasCosts = [listing.depositMonths, listing.managementFee, listing.electricityPrice, listing.waterPrice].some((x) => x != null);
 
   return (
     <>
@@ -177,6 +183,12 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
           {listing.description && (
             <Section title={t.detail.description}>
               <ExpandableText text={listing.description} more={t.detail.readMore} less={t.detail.readLess} />
+            </Section>
+          )}
+
+          {hasCosts && (
+            <Section title={t.detail.costs.title}>
+              <CostTable listing={listing} locale={locale} />
             </Section>
           )}
 
@@ -247,6 +259,19 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
               <EnquiryBox listingId={listing.id} slug={listing.slug} locale={locale} />
             </Suspense>
           </div>
+          {agent && (
+            <div className="mt-4 flex items-center gap-4 rounded-2xl border border-line p-5">
+              <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-soft text-lg font-bold text-brand">
+                {/* Vietnamese given names come last */}
+                {agent.name.trim().split(/\s+/).at(-1)?.[0]?.toUpperCase()}
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm text-ink-muted">{t.detail.agentRole}</p>
+                <p className="font-semibold wrap-anywhere">{agent.name}</p>
+                <p className="text-sm text-ink-muted">{t.detail.agentListings(agent.listingCount)}</p>
+              </div>
+            </div>
+          )}
         </aside>
       </div>
 
@@ -255,7 +280,10 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
   );
 }
 
-function availableLabel(date: string | null, lang: "vi-VN" | "en-GB", now: string) {
+/** Cached: the current time cannot be read while the page is prerendered or prefetched. */
+async function availableLabel(date: string | null, lang: "vi-VN" | "en-GB", now: string) {
+  "use cache";
+  cacheLife("hours");
   if (!date) return now;
   const d = new Date(`${date}T00:00:00+07:00`);
   return d.getTime() <= Date.now() ? now : formatDate(d, lang);

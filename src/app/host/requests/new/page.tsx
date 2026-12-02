@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DashboardShell } from "@/components/dashboard-shell";
+import { HostShell } from "@/app/host/_components/host-shell";
 import { requireRole } from "@/lib/auth";
 import { listWards } from "@/services/property-request-service";
 import { createRequestAction } from "../actions";
@@ -9,14 +9,14 @@ export const metadata: Metadata = { title: "Gửi hồ sơ nhà", robots: { inde
 
 export default function NewRequestPage() {
   return (
-    <DashboardShell title="Gửi hồ sơ nhà">
+    <HostShell title="Gửi hồ sơ nhà" active="new">
       <NewRequest />
-    </DashboardShell>
+    </HostShell>
   );
 }
 
 async function NewRequest() {
   await requireRole("host");
   const wards = await listWards();
-  return <RequestForm action={createRequestAction} wards={wards} submitLabel="Gửi hồ sơ" cancelHref="/host" />;
+  return <RequestForm action={createRequestAction} wards={wards} submitLabel="Gửi hồ sơ" cancelHref="/host/requests" />;
 }

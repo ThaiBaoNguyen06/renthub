@@ -7,13 +7,24 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { getMessages, LOCALE_COOKIE, LOCALES, MESSAGES, type Locale } from "@/lib/i18n/messages";
 import { GlobeIcon, MenuIcon } from "./icons";
 
-type MenuUser = { name: string; dashboardHref: string; isClient: boolean } | null;
+type MenuUser = { name: string; dashboardHref: string; role: string } | null;
 
-const CLIENT_LINKS = [
-  { href: "/account/enquiries", label: "messages" },
-  { href: "/account/saved", label: "saved" },
-  { href: "/account/reports", label: "report" },
-] as const;
+type MenuLink = { href: string; label: "viewings" | "messages" | "saved" | "report" | "hostRequests" | "hostListings" | "hostNew" };
+
+/** Extra links per role; agents and admins use the tabs of their dashboard. */
+const ROLE_LINKS: Record<string, MenuLink[] | undefined> = {
+  client: [
+    { href: "/account/viewings", label: "viewings" },
+    { href: "/account/enquiries", label: "messages" },
+    { href: "/account/saved", label: "saved" },
+    { href: "/account/reports", label: "report" },
+  ],
+  host: [
+    { href: "/host/requests", label: "hostRequests" },
+    { href: "/host/listings", label: "hostListings" },
+    { href: "/host/requests/new", label: "hostNew" },
+  ],
+};
 
 /** Remember the choice for a year; the server reads it on every request. */
 function saveLocale(locale: Locale) {
@@ -115,11 +126,14 @@ export function SiteMenu({ locale, user }: { locale: Locale; user: MenuUser }) {
               <Link href={user.dashboardHref} role="menuitem" onClick={() => setOpen(false)} className={`${item} font-semibold`}>
                 {t.menu.dashboard}
               </Link>
-              {user.isClient && CLIENT_LINKS.map(({ href, label }) => (
+              {ROLE_LINKS[user.role]?.map(({ href, label }) => (
                 <Link key={href} href={href} role="menuitem" onClick={() => setOpen(false)} className={item}>
                   {t.menu[label]}
                 </Link>
               ))}
+              <Link href="/account/password" role="menuitem" onClick={() => setOpen(false)} className={item}>
+                {t.menu.changePassword}
+              </Link>
               <button type="button" role="menuitem" onClick={() => signOut({ callbackUrl: "/" })} className={item}>
                 {t.menu.logout}
               </button>

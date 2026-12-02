@@ -12,9 +12,11 @@ import {
   requestChanges,
   updateAgentNotes,
 } from "@/services/property-request-service";
+import { commissionSchema } from "@/validators/commission";
 import { agentNotesSchema, reasonSchema, requestIdSchema } from "@/validators/property-request";
 
 type ButtonState = { message?: string };
+export type ClaimState = { error?: string; value?: string };
 export type FormState = { error?: string; success?: string };
 
 function parseId(requestId: string) {
@@ -24,13 +26,16 @@ function parseId(requestId: string) {
 }
 
 /** Claim from the queue. Two agents at once: the service lets exactly one win. */
-export async function claimRequestAction(requestId: string): Promise<ButtonState> {
+export async function claimRequestAction(requestId: string, _prev: ClaimState, formData: FormData): Promise<ClaimState> {
   const agent = await requireRole("agent");
   const id = parseId(requestId);
+  const value = String(formData.get("commissionAmount") ?? "");
+  const parsed = commissionSchema.safeParse(value);
+  if (!parsed.success) return { error: parsed.error.issues[0].message, value };
   try {
-    await claimRequest(agent, id);
+    await claimRequest(agent, id, parsed.data);
   } catch (e) {
-    return { message: toUserMessage(e) };
+    return { error: toUserMessage(e), value };
   }
   redirect(`/agent/requests/${id}`);
 }

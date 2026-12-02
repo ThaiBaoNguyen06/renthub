@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { AMENITIES, FURNISHINGS } from "@/domain/listing-features";
-import { AMENITY_LABEL, FURNISHING_LABEL, PROPERTY_TYPE_LABEL } from "@/lib/labels";
+import { AmenityFields, Field, RentalTermsFields } from "@/components/rental-terms-fields";
+import { PROPERTY_TYPE_LABEL } from "@/lib/labels";
 import type { ListingFormState } from "../actions";
 
 type Props = {
@@ -18,7 +18,6 @@ export function ListingForm({ action, wards, initial, editable }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const values = state.values ?? initial;
   const err = (f: string) => state.errors?.[f]?.[0];
-  const ticked = new Set((values.amenities ?? "").split(",").filter(Boolean));
 
   return (
     <form action={formAction} className="space-y-5">
@@ -65,39 +64,31 @@ export function ListingForm({ action, wards, initial, editable }: Props) {
           <textarea name="description" rows={7} defaultValue={values.description} className={input} />
         </Field>
 
+        <RentalTermsFields values={values} errors={state.errors} />
+
         <fieldset className="rounded border border-line p-4">
-          <legend className="px-1 font-semibold">Điều kiện thuê <span className="text-sm font-normal text-ink-muted">(không bắt buộc)</span></legend>
+          <legend className="px-1 font-semibold">Chi phí <span className="text-sm font-normal text-ink-muted">(không bắt buộc)</span></legend>
+          <p className="mb-4 text-sm text-ink-muted">Để trống nếu chưa rõ (tin sẽ ghi “Hỏi môi giới”). Ghi 0 nếu không thu thêm.</p>
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Tiền cọc (số tháng)" error={err("depositMonths")}>
-              <input name="depositMonths" type="number" min={0} max={12} defaultValue={values.depositMonths} className={input} />
+            <Field label="Phí quản lý mỗi tháng, cả căn (₫)" error={err("managementFee")}>
+              <input name="managementFee" inputMode="numeric" defaultValue={values.managementFee} placeholder="VD: 1.200.000" className={input} />
             </Field>
-            <Field label="Thời hạn thuê tối thiểu (tháng)" error={err("minLeaseMonths")}>
-              <input name="minLeaseMonths" type="number" min={1} max={60} defaultValue={values.minLeaseMonths} className={input} />
+            <Field label="Giá điện mỗi kWh (₫)" error={err("electricityPrice")}>
+              <input name="electricityPrice" inputMode="numeric" defaultValue={values.electricityPrice} placeholder="VD: 3.500" className={input} />
             </Field>
-            <Field label="Nội thất" error={err("furnishing")}>
-              <select name="furnishing" defaultValue={values.furnishing} className={input}>
-                <option value="">Chưa chọn</option>
-                {FURNISHINGS.map((f) => <option key={f} value={f}>{FURNISHING_LABEL[f]}</option>)}
+            <Field label="Giá nước (₫)" error={err("waterPrice")}>
+              <input name="waterPrice" inputMode="numeric" defaultValue={values.waterPrice} placeholder="VD: 20.000" className={input} />
+            </Field>
+            <Field label="Nước tính theo" error={err("waterUnit")}>
+              <select name="waterUnit" defaultValue={values.waterUnit} className={input}>
+                <option value="m3">Khối (m³)</option>
+                <option value="person">Người mỗi tháng</option>
               </select>
-            </Field>
-            <Field label="Ngày dọn vào" error={err("availableFrom")}>
-              <input name="availableFrom" type="date" defaultValue={values.availableFrom} className={input} />
             </Field>
           </div>
         </fieldset>
 
-        <fieldset className="rounded border border-line p-4">
-          <legend className="px-1 font-semibold">Tiện ích</legend>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
-            {AMENITIES.map((a) => (
-              <label key={a} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="amenities" value={a} defaultChecked={ticked.has(a)} className="h-4 w-4" />
-                {AMENITY_LABEL[a]}
-              </label>
-            ))}
-          </div>
-          {err("amenities") && <p className="mt-2 text-sm text-red-600">{err("amenities")}</p>}
-        </fieldset>
+        <AmenityFields values={values} errors={state.errors} />
       </fieldset>
 
       {editable && (
@@ -109,15 +100,5 @@ export function ListingForm({ action, wards, initial, editable }: Props) {
         </div>
       )}
     </form>
-  );
-}
-
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="text-sm font-medium">{label}</span>
-      {children}
-      {error && <span className="mt-1 block text-sm text-red-600">{error}</span>}
-    </label>
   );
 }

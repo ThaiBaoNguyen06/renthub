@@ -1,7 +1,9 @@
 // Read-only blocks shared by the Host and Agent request pages.
+import { offerAmount } from "@/domain/commission";
+import type { Amenity, Furnishing } from "@/domain/listing-features";
 import type { RequestStatus } from "@/domain/property-request";
 import { formatDateTime, formatPriceVnd } from "@/lib/format";
-import { PROPERTY_TYPE_LABEL, REQUEST_STATUS_LABEL } from "@/lib/labels";
+import { AMENITY_LABEL, FURNISHING_LABEL, PROPERTY_TYPE_LABEL, REQUEST_STATUS_LABEL } from "@/lib/labels";
 
 type Facts = {
   propertyType: keyof typeof PROPERTY_TYPE_LABEL;
@@ -13,7 +15,22 @@ type Facts = {
   bathrooms: number | null;
   description: string | null;
   hostNotes: string | null;
+  depositMonths: number | null;
+  minLeaseMonths: number | null;
+  furnishing: Furnishing | null;
+  availableFrom: string | null;
+  amenities: string[];
+  commissionOfferPercent: number | null;
 };
+
+/** "50% một tháng thuê (7.500.000 ₫)" */
+export function formatOffer(monthlyPrice: number, percent: number) {
+  return `${percent}% một tháng thuê (${offerAmount(monthlyPrice, percent).toLocaleString("vi-VN")} ₫)`;
+}
+
+export function amenityNames(amenities: string[]) {
+  return amenities.map((a) => AMENITY_LABEL[a as Amenity] ?? a).join(", ");
+}
 
 export function RequestFacts({ request }: { request: Facts }) {
   const facts: [string, string][] = [
@@ -24,6 +41,14 @@ export function RequestFacts({ request }: { request: Facts }) {
     ["Diện tích", request.areaSqm ? `${request.areaSqm} m²` : "—"],
     ["Phòng ngủ", request.bedrooms?.toString() ?? "—"],
     ["Phòng tắm", request.bathrooms?.toString() ?? "—"],
+    ["Tiền cọc", request.depositMonths != null ? `${request.depositMonths} tháng` : "—"],
+    ["Thuê tối thiểu", request.minLeaseMonths != null ? `${request.minLeaseMonths} tháng` : "—"],
+    ["Nội thất", request.furnishing ? FURNISHING_LABEL[request.furnishing] : "—"],
+    ["Ngày dọn vào", request.availableFrom ? request.availableFrom.split("-").reverse().join("/") : "—"],
+    ["Tiện ích", amenityNames(request.amenities) || "—"],
+    ["Hoa hồng đề xuất", request.commissionOfferPercent != null
+      ? `${formatOffer(request.monthlyPrice, request.commissionOfferPercent)}, trả một lần`
+      : "Trao đổi sau"],
   ];
   return (
     <>

@@ -1,10 +1,10 @@
 import { sql } from "drizzle-orm";
 import {
-  bigint, boolean, check, index, integer, pgEnum, pgTable, primaryKey,
+  bigint, boolean, char, check, index, integer, pgEnum, pgTable, primaryKey,
   date, smallint, text, timestamp, uuid, varchar,
 } from "drizzle-orm/pg-core";
 // Relative import: drizzle-kit loads this file without the "@/" path alias.
-import { AMENITIES, FURNISHINGS } from "../domain/listing-features";
+import { AMENITIES, COST_MAX, FURNISHINGS, WATER_UNITS } from "../domain/listing-features";
 import { REPORT_REASONS, REPORT_STATUSES } from "../domain/report";
 
 const timestamps = {
@@ -29,6 +29,8 @@ export const users = pgTable("users", {
     email: varchar("email", { length: 254 }).notNull().unique(),
     phone: varchar("phone", { length: 20 }),
     passwordHash: text("password_hash").notNull(),
+    // Tăng lên mỗi lần đổi mật khẩu: các phiên đăng nhập cũ hết hiệu lực
+    sessionVersion: integer("session_version").notNull().default(0),
     role: userRole("role").notNull(),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -42,7 +44,9 @@ export const propertyRequestStatus = pgEnum("property_request_status",
   ["pending", "accepted", "needs_changes", "approved", "rejected", "cancelled"]);
 export const listingStatus = pgEnum("listing_status", ["draft", "published", "archived"]);
 export const enquiryStatus = pgEnum("enquiry_status", ["new", "contacted", "closed"]);
+export const viewingStatus = pgEnum("viewing_status", ["pending", "proposed", "confirmed", "declined", "cancelled"]);
 export const furnishing = pgEnum("furnishing", FURNISHINGS);
+export const waterUnit = pgEnum("water_unit", WATER_UNITS);
 export const reportReason = pgEnum("report_reason", REPORT_REASONS);
 export const reportStatus = pgEnum("report_status", REPORT_STATUSES);
 
@@ -62,7 +66,18 @@ export const propertyRequests = pgTable("property_requests", {
   bedrooms: smallint("bedrooms"),
   bathrooms: smallint("bathrooms"),
   hostNotes: text("host_notes"),
+  // Chủ nhà khai (spec §3), không bắt buộc: chép sang tin nháp khi tạo tin
+  depositMonths: smallint("deposit_months"),
+  minLeaseMonths: smallint("min_lease_months"),
+  furnishing: furnishing("furnishing"),
+  availableFrom: date("available_from", { mode: "string" }), // "YYYY-MM-DD"
+  amenities: text("amenities").array().notNull().default(sql`'{}'::text[]`),
+  // Mức hoa hồng chủ nhà đề xuất: % một tháng thuê, trả một lần. null = trao đổi sau. Không bao giờ public
+  commissionOfferPercent: smallint("commission_offer_percent"),
   agentNotes: text("agent_notes"),                                     // nội bộ, không bao giờ public
+  // Hoa hồng của Agent phụ trách (spec §3 "Commission"): RIÊNG TƯ, chỉ Agent đó thấy
+  commissionAmount: bigint("commission_amount", { mode: "number" }),   // VND
+  commissionReceivedAt: timestamp("commission_received_at", { withTimezone: true }),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
   ...timestamps,
 }, (t) => [
@@ -70,6 +85,13 @@ export const propertyRequests = pgTable("property_requests", {
   index("property_requests_host_idx").on(t.hostId),
   index("property_requests_agent_idx").on(t.assignedAgentId),
   check("property_requests_price_positive", sql`${t.monthlyPrice} > 0`),
+  check("property_requests_deposit_months_range", sql`${t.depositMonths} between 0 and 12`),
+  check("property_requests_min_lease_months_range", sql`${t.minLeaseMonths} between 1 and 60`),
+  check("property_requests_amenities_known",
+    sql`${t.amenities} <@ ARRAY[${sql.raw(AMENITIES.map((a) => `'${a}'`).join(", "))}]::text[]`),
+  check("property_requests_commission_offer_range", sql`${t.commissionOfferPercent} between 1 and 200`),
+  check("property_requests_commission_not_negative", sql`${t.commissionAmount} >= 0`),
+  check("property_requests_commission_received_has_amount", sql`${t.commissionReceivedAt} is null or ${t.commissionAmount} is not null`),
 ]).enableRLS();
 
 // ---------- Lịch sử trạng thái: ai, khi nào, vì sao ----------
@@ -110,6 +132,11 @@ export const listings = pgTable("listings", {
   minLeaseMonths: smallint("min_lease_months"),
   furnishing: furnishing("furnishing"),
   availableFrom: date("available_from", { mode: "string" }), // "YYYY-MM-DD"
+  // Chi phí (spec §4), VND: null = chưa rõ, 0 = không thu thêm
+  electricityPrice: integer("electricity_price"), // mỗi kWh
+  waterPrice: integer("water_price"),             // mỗi water_unit
+  waterUnit: waterUnit("water_unit").notNull().default("m3"),
+  managementFee: integer("management_fee"),       // mỗi tháng, cả căn
   amenities: text("amenities").array().notNull().default(sql`'{}'::text[]`),
   publishedAt: timestamp("published_at", { withTimezone: true }),
   ...timestamps,
@@ -120,6 +147,9 @@ export const listings = pgTable("listings", {
   check("listings_price_positive", sql`${t.monthlyPrice} > 0`),
   check("listings_deposit_months_range", sql`${t.depositMonths} between 0 and 12`),
   check("listings_min_lease_months_range", sql`${t.minLeaseMonths} between 1 and 60`),
+  check("listings_electricity_price_range", sql`${t.electricityPrice} between 0 and ${sql.raw(String(COST_MAX.electricityPrice))}`),
+  check("listings_water_price_range", sql`${t.waterPrice} between 0 and ${sql.raw(String(COST_MAX.waterPrice))}`),
+  check("listings_management_fee_range", sql`${t.managementFee} between 0 and ${sql.raw(String(COST_MAX.managementFee))}`),
   check("listings_amenities_known",
     sql`${t.amenities} <@ ARRAY[${sql.raw(AMENITIES.map((a) => `'${a}'`).join(", "))}]::text[]`),
 ]).enableRLS();
@@ -164,6 +194,21 @@ export const enquiryMessages = pgTable("enquiry_messages", {
   check("enquiry_messages_body_length", sql`char_length(${t.body}) between 1 and 1000`),
 ]).enableRLS();
 
+// ---------- Lịch hẹn xem nhà (spec §5 "Viewings") ----------
+export const viewings = pgTable("viewings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // Client, tin đăng và Agent đều suy ra từ enquiry, không lưu lại lần nữa
+  enquiryId: uuid("enquiry_id").notNull().references(() => enquiries.id, { onDelete: "cascade" }),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  status: viewingStatus("status").notNull().default("pending"),
+  reason: text("reason"), // chỉ Agent ghi: lý do từ chối / huỷ
+  ...timestamps,
+}, (t) => [
+  index("viewings_enquiry_idx").on(t.enquiryId),
+  index("viewings_status_starts_idx").on(t.status, t.startsAt),
+  check("viewings_decline_reason", sql`${t.status} <> 'declined' or coalesce(length(trim(${t.reason})), 0) > 0`),
+]).enableRLS();
+
 // ---------- Tin đã lưu ----------
 export const savedListings = pgTable("saved_listings", {
   clientId: uuid("client_id").notNull().references(() => users.id),
@@ -188,6 +233,17 @@ export const reports = pgTable("reports", {
   index("reports_reporter_idx").on(t.reporterId),
   check("reports_message_length", sql`char_length(${t.message}) between 10 and 1000`),
 ]).enableRLS();
+
+// ---------- Link đặt lại mật khẩu (spec §8) ----------
+export const passwordResets = pgTable("password_resets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: char("token_hash", { length: 64 }).notNull().unique(),
+  createdBy: uuid("created_by").references(() => users.id), // null = tạo bằng dòng lệnh
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("password_resets_user_idx").on(t.userId)]).enableRLS();
 
 // ---------- Rate limiting (login / register throttling) ----------
 // key = "<action>:<sha256>", never the raw email or IP. See docs/database.md.

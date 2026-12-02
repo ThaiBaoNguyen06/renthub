@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { DashboardShell } from "@/components/dashboard-shell";
+import { HostShell } from "@/app/host/_components/host-shell";
 import { canEdit } from "@/domain/property-request";
 import { requireRole } from "@/lib/auth";
 import { getMyRequest, listWards } from "@/services/property-request-service";
@@ -12,9 +12,9 @@ export const metadata: Metadata = { title: "Sửa hồ sơ", robots: { index: fa
 
 export default function EditRequestPage({ params }: PageProps<"/host/requests/[id]/edit">) {
   return (
-    <DashboardShell title="Sửa hồ sơ">
+    <HostShell title="Sửa hồ sơ" active="requests">
       <EditRequest params={params} />
-    </DashboardShell>
+    </HostShell>
   );
 }
 
@@ -40,6 +40,12 @@ async function EditRequest({ params }: { params: Promise<{ id: string }> }) {
     bathrooms: str(request.bathrooms),
     description: str(request.description),
     hostNotes: str(request.hostNotes),
+    depositMonths: str(request.depositMonths),
+    minLeaseMonths: str(request.minLeaseMonths),
+    furnishing: str(request.furnishing),
+    availableFrom: str(request.availableFrom),
+    amenities: request.amenities.join(","),
+    commissionOfferPercent: str(request.commissionOfferPercent),
   };
 
   return (

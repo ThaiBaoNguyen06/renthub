@@ -1,17 +1,20 @@
 import "server-only";
 import { and, count, desc, eq, exists, gt, inArray, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { enquiries, enquiryMessages, listings, propertyRequests, users, wards } from "@/db/schema";
+import { enquiries, enquiryMessages, listings, propertyRequests, users, viewings, wards } from "@/db/schema";
 import { canSendEnquiry, canTransitionEnquiry, type EnquiryAction, type EnquiryStatus } from "@/domain/enquiry";
 import type { Actor } from "@/domain/property-request";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
+import { LIVE_STATUSES } from "@/domain/viewing";
 import type { EnquiryInput } from "@/validators/enquiry";
 
 // Enquiries (spec §5). client_id comes from the session; status from the transition table.
 // The Agent who handles an enquiry is the Agent assigned to the listing's Property Request
 // (docs/database.md), so every Agent query joins through that.
 
-const OPEN: EnquiryStatus[] = ["new", "contacted"];
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+export const OPEN: EnquiryStatus[] = ["new", "contacted"];
 
 function assertClient(actor: Actor) {
   if (actor.role !== "client") throw new ForbiddenError("Chỉ tài khoản người thuê mới gửi được yêu cầu liên hệ");
@@ -56,35 +59,43 @@ const GATE_MESSAGE = {
 } as const;
 
 export async function sendEnquiry(actor: Actor, listingId: string, input: EnquiryInput) {
+  return db.transaction((tx) => createEnquiry(tx, actor, listingId, input));
+}
+
+/**
+ * One Client's submissions run one at a time (double click, two tabs), so the
+ * "already open" and rate-limit checks always see the previous insert.
+ */
+export async function lockClient(tx: Tx, actor: Actor) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`enquiry:${actor.id}`}, 0))`);
+}
+
+/** Also used when a Client books a viewing without an open enquiry (viewing-service.ts). */
+export async function createEnquiry(tx: Tx, actor: Actor, listingId: string, input: EnquiryInput) {
   assertClient(actor);
+  await lockClient(tx, actor);
 
-  return db.transaction(async (tx) => {
-    // One Client's submissions run one at a time (double click, two tabs), so the
-    // "already open" and rate-limit checks below always see the previous insert.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`enquiry:${actor.id}`}, 0))`);
+  const [listing] = await tx.select({ status: listings.status }).from(listings).where(eq(listings.id, listingId)).limit(1);
+  if (!listing) throw new NotFoundError("Không tìm thấy tin đăng");
 
-    const [listing] = await tx.select({ status: listings.status }).from(listings).where(eq(listings.id, listingId)).limit(1);
-    if (!listing) throw new NotFoundError("Không tìm thấy tin đăng");
+  const [[open], [recent]] = await Promise.all([
+    tx.select({ n: count() }).from(enquiries).where(and(
+      eq(enquiries.clientId, actor.id), eq(enquiries.listingId, listingId), inArray(enquiries.status, OPEN),
+    )),
+    tx.select({ n: count() }).from(enquiries).where(and(
+      eq(enquiries.clientId, actor.id), gt(enquiries.createdAt, sql`now() - interval '1 hour'`),
+    )),
+  ]);
 
-    const [[open], [recent]] = await Promise.all([
-      tx.select({ n: count() }).from(enquiries).where(and(
-        eq(enquiries.clientId, actor.id), eq(enquiries.listingId, listingId), inArray(enquiries.status, OPEN),
-      )),
-      tx.select({ n: count() }).from(enquiries).where(and(
-        eq(enquiries.clientId, actor.id), gt(enquiries.createdAt, sql`now() - interval '1 hour'`),
-      )),
-    ]);
+  const gate = canSendEnquiry({ listingStatus: listing.status, hasOpenOnListing: open.n > 0, sentLastHour: recent.n });
+  if (!gate.ok) {
+    throw gate.error === "ALREADY_OPEN" ? new ConflictError(GATE_MESSAGE.ALREADY_OPEN) : new ValidationError(GATE_MESSAGE[gate.error]);
+  }
 
-    const gate = canSendEnquiry({ listingStatus: listing.status, hasOpenOnListing: open.n > 0, sentLastHour: recent.n });
-    if (!gate.ok) {
-      throw gate.error === "ALREADY_OPEN" ? new ConflictError(GATE_MESSAGE.ALREADY_OPEN) : new ValidationError(GATE_MESSAGE[gate.error]);
-    }
-
-    const [row] = await tx.insert(enquiries)
-      .values({ listingId, clientId: actor.id, message: input.message, contactPhone: input.contactPhone })
-      .returning({ id: enquiries.id });
-    return row.id;
-  });
+  const [row] = await tx.insert(enquiries)
+    .values({ listingId, clientId: actor.id, message: input.message, contactPhone: input.contactPhone })
+    .returning({ id: enquiries.id });
+  return row.id;
 }
 
 /** For the form: the Client's phone from their profile, used as the default. */
@@ -195,9 +206,19 @@ export async function changeEnquiryStatus(actor: Actor, enquiryId: string, actio
   const check = canTransitionEnquiry(row.status, action);
   if (!check.ok) throw new ConflictError("Không thể chuyển yêu cầu sang trạng thái này");
 
-  const updated = await db.update(enquiries)
-    .set({ status: check.to })
-    .where(and(eq(enquiries.id, enquiryId), eq(enquiries.status, row.status), handledBy(actor)))
-    .returning({ id: enquiries.id });
-  if (updated.length === 0) throw new ConflictError("Yêu cầu đã thay đổi, vui lòng tải lại trang");
+  await db.transaction(async (tx) => {
+    const updated = await tx.update(enquiries)
+      .set({ status: check.to })
+      .where(and(eq(enquiries.id, enquiryId), eq(enquiries.status, row.status), handledBy(actor)))
+      .returning({ id: enquiries.id });
+    if (updated.length === 0) throw new ConflictError("Yêu cầu đã thay đổi, vui lòng tải lại trang");
+
+    // The update above holds the enquiry row, so no viewing can be booked after this check.
+    if (check.to === "closed") {
+      const [live] = await tx.select({ id: viewings.id }).from(viewings).where(and(
+        eq(viewings.enquiryId, enquiryId), inArray(viewings.status, LIVE_STATUSES), gt(viewings.startsAt, sql`now()`),
+      )).limit(1);
+      if (live) throw new ConflictError("Còn lịch xem nhà sắp tới, hãy từ chối hoặc huỷ lịch trước khi đóng");
+    }
+  });
 }

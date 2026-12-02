@@ -25,7 +25,7 @@ A rental platform for District 7 that lets Hosts submit property details to Agen
 ### Language (added 2026-12-01, confirmed by the project owner)
 
 - Vietnamese is the default. Visitors can switch to English from the header menu (☰); the choice is remembered in a cookie.
-- English covers the public pages: header, menu, footer, home, search, listing detail (including the enquiry box), login, register and the 404 page.
+- English covers the public pages: header, menu, footer, home, search, listing detail (including the enquiry box), login, register, forgotten password and the 404 page.
 - Stays Vietnamese: Host / Agent / Admin / Client dashboards, server validation messages, listing content written by agents, and SEO metadata (titles, descriptions, structured data).
 
 ## 2. Two independent objects
@@ -71,6 +71,26 @@ pending ──claim──▶ accepted ──approve──▶ approved
 - The backend controls the owner, assigned Agent and status; users must not be able to set these fields through content data.
 - Store a status change history: who made the change, when, and the reason.
 
+### What the Host can add to a request (added 2026-12-02, confirmed by the project owner)
+
+- Rental terms (deposit, minimum lease, furnishing, available-from date) and amenities, with the same choices and limits as on a Listing (§4). All are optional.
+- They need no separate approval: the Agent checks them with the rest of the request, and requests changes if something is wrong. They are copied to the draft Listing, where the Agent can still change them. Later Listing edits do not change the request.
+- A **commission offer**: a whole percentage (1–200) of one month's rent, paid once. Optional; empty means "to be discussed with the Agent".
+- The Host and Agents who can open the request see the offer, so an Agent sees it before claiming. Clients and public pages never do.
+- An Agent who disagrees requests changes; the Host edits the offer and resubmits. Approving the request means accepting the offer. The offer follows the same edit rule as the rest of the request, so it is locked while `accepted` and for good once `approved`.
+
+### Commission (added 2026-12-02, confirmed by the project owner)
+
+The Agent writes down the commission agreed for a home when claiming its Property Request, and follows it on the "Hoa hồng" page.
+
+- The amount is in VND and entered by the Agent; no one approves it. It may be left empty when claiming and filled in or changed later.
+- When the Host made a commission offer, the claim form starts with that amount. It stays the Agent's own record: changing it does not change the offer, and the Host never sees it.
+- Only the assigned Agent sees it. Hosts, Clients, other Agents and public pages never do.
+- A commission is **expected** until the Agent marks it as received, which needs an amount and an `approved` request. The date is recorded, and the amount is locked; undoing the mark unlocks it.
+- Received commissions can be viewed by month (Vietnam time): this month (default), last month, each of the last 12 months and any older month with a commission, or all. Expected ones have no month and always show.
+- Rejected and cancelled requests do not count.
+- It is a private record only: RentHub does not collect or pay commissions. One commission per Property Request.
+
 ## 4. Listing workflow
 
 Lifecycle: `draft → published → archived`.
@@ -81,9 +101,19 @@ An `archived` listing can go back to `draft` to be edited and republished.
 - The assigned Agent creates and manages the Listing.
 - The Listing stores its own public content: title, description, price, location and photos. Internal notes are never made public.
 - A Listing may also store rental terms (deposit in months, minimum lease in months, furnishing, available-from date) and a list of amenities (added 2026-12-02, confirmed by the project owner). All are optional, and none is required to publish.
-- The managing Agent can edit a Listing's content (title, price, size, rooms, description, rental terms, amenities) while it is `draft` or `published` (changed 2026-12-02, confirmed by the project owner). Saving a `published` Listing updates the public page immediately. Photos can only be changed in `draft`. The Host's original Property Request is never changed by these edits.
+- A Listing may also store its running costs (added 2026-12-02, confirmed by the project owner): electricity (₫ per kWh), water (₫ per m³ or per person per month) and management fee (₫ per month). All are optional. Empty means unknown, and the public page says to ask the Agent; 0 means no extra charge.
+- The public page adds up only what is known for sure: rent + management fee as the fixed monthly amount, and deposit + first month's rent as the amount needed to move in. It never estimates electricity or water use. A Listing with no costs and no deposit shows no cost section.
+- The public page shows who manages the Listing: the Agent's name and how many published Listings they manage. Phone and email stay private; Clients reach the Agent through the conversation or a viewing. A disabled Agent is not shown.
+- The managing Agent can edit a Listing's content (title, price, size, rooms, description, rental terms, costs, amenities) while it is `draft` or `published` (changed 2026-12-02, confirmed by the project owner). Saving a `published` Listing updates the public page immediately. Photos can only be changed in `draft`. The Host's original Property Request is never changed by these edits.
 - A Listing can only be published when all required fields are filled and it has at least one photo.
 - Only `published` listings appear on the marketplace; a listing is taken down by archiving it.
+
+### What the Host sees after submitting (added 2026-12-02, confirmed by the project owner)
+
+- The assigned Agent's name and phone number, while the request is `accepted`, `needs_changes` or `approved`.
+- The status of the Listing made from their request. Its public content (title, price, cover photo, link) only once it is `published` or `archived`; a `draft` just shows as "being prepared".
+- How many Clients have sent an enquiry and how many have saved the Listing. Numbers only: never a Client's name, phone number or messages.
+- The Host cannot change the Listing.
 
 ## 5. Enquiry workflow
 
@@ -106,6 +136,29 @@ Every enquiry is also a conversation between its Client and the Agent who manage
 - New messages appear within about 5 seconds while the conversation is open. Unread messages show as a number in the menus and lists.
 - Not included: photos and files, editing or deleting messages, typing indicators, email / Zalo / push notifications, Host–Agent chat.
 
+### Viewings (added 2026-12-02, confirmed by the project owner)
+
+A Client books a time to see the home, from the listing page or from the conversation. Both lead to the same appointment, which belongs to the enquiry: booking without an open enquiry creates one.
+
+| Status | Meaning and next actions |
+|---|---|
+| `pending` | Waiting for the Agent: confirms → `confirmed`, proposes another time → `proposed`, declines → `declined`. The Client can cancel. |
+| `proposed` | The Agent suggested another time: the Client accepts → `confirmed`. Both can cancel. |
+| `confirmed` | Agreed. The Agent can still propose another time → `proposed`. Both can cancel. |
+| `declined`, `cancelled` | Final. The Client can book again. |
+
+- Nothing can change once the start time has passed. A `confirmed` viewing in the past counts as done; there is no extra status for it.
+- Times are Vietnam time, start on the hour or half hour, and last 30 minutes between 8:00 and 20:00 (last start 19:30). They must be at least 2 hours and at most 14 days ahead. The same rules apply to a time the Agent proposes.
+- A Client has at most one live viewing (`pending`, `proposed` or `confirmed`, not yet started) per listing, and books only on `published` listings. At most 10 bookings per hour per Client.
+- An Agent cannot have two `confirmed` viewings at the same time.
+- Declining, and cancelling by the Agent, need a reason, which the Client sees.
+- Only the Client and the Agent who manages the listing see a viewing. The status and the people are set by the server.
+- Every step writes a message in the conversation, so the usual unread numbers tell the other side.
+- An enquiry with a live viewing cannot be closed.
+- The exact address is never shown automatically: the Agent sends it in the conversation.
+- If the listing is taken down, existing viewings stay; the Agent cancels them if needed.
+- Not included: reminders, email / Zalo / push notifications, calendar sync, showing the Agent's free times.
+
 ## 6. MVP completion criteria
 
 The following real-world flow must work end to end:
@@ -126,6 +179,17 @@ Statuses: `new → in_progress → resolved`.
 - At most 5 reports per hour per Client.
 - Reporting does not take a listing down by itself.
 - Not included: photos, replies inside a report, notifications.
+
+## 8. Passwords (added 2026-12-02, confirmed by the project owner)
+
+Passwords are stored hashed, so nobody can look one up. A forgotten password is always replaced by a new one.
+
+- **Forgotten password:** "Quên mật khẩu?" on the login page explains how to contact RentHub. After checking who is asking, the admin finds the account by email and creates a reset link to send them. The user sets the new password; the admin never sees it.
+- A reset link works once and expires after 1 hour. Creating a new link, or changing the password, cancels the earlier ones.
+- The admin page cannot create links for admin accounts. Those come from a command run by whoever operates the server (`npm run user:reset-link`).
+- **Change password:** every logged-in user can change their own, after entering the current one.
+- After a reset or a change, every other device is logged out.
+- Not included yet: sending the link by email (needs the domain), and verifying email addresses at sign-up.
 
 ## Next step
 

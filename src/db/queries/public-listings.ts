@@ -1,7 +1,8 @@
 // Read-only queries for public pages (architecture §4 rule 5: no service needed, no auth involved).
 //
 // Privacy: these read ONLY the `listings` table (+ wards, images). The request's private
-// address, host notes and agent notes are never touched here.
+// address, host notes and agent notes are never touched here. The one exception is
+// getListingAgent, which follows the request to the managing Agent and returns only their name.
 //
 // Caching: every function is "use cache" with tags. Agent actions call updateTag() on
 // publish / archive / edit, so public pages refresh right away (see src/lib/cache-tags.ts).
@@ -9,8 +10,8 @@ import "server-only";
 import { and, arrayContains, asc, count, desc, eq, gte, inArray, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db/client";
-import { AMENITIES, type Amenity, type RentalTerms } from "@/domain/listing-features";
-import { listingImages, listings, wards } from "@/db/schema";
+import { AMENITIES, type Amenity, type ListingCosts, type RentalTerms } from "@/domain/listing-features";
+import { listingImages, listings, propertyRequests, users, wards } from "@/db/schema";
 import { TAGS } from "@/lib/cache-tags";
 import { listingImageUrl } from "@/lib/image-url";
 import { idSuffix } from "@/lib/slug";
@@ -172,7 +173,7 @@ export type ListingLookup =
   | { kind: "archived"; title: string; wardId: number; wardName: string; wardSlug: string; type: PropertyType; id: string }
   | { kind: "missing" };
 
-export type PublicListingDetail = Omit<PublicListingCard, "images"> & RentalTerms & {
+export type PublicListingDetail = Omit<PublicListingCard, "images"> & RentalTerms & ListingCosts & {
   description: string | null;
   wardId: number;
   updatedAt: Date;
@@ -220,6 +221,8 @@ export async function getListingBySlug(slug: string): Promise<ListingLookup> {
       ...baseColumns, description: listings.description, wardId: listings.wardId, updatedAt: listings.updatedAt,
       depositMonths: listings.depositMonths, minLeaseMonths: listings.minLeaseMonths,
       furnishing: listings.furnishing, availableFrom: listings.availableFrom, amenities: listings.amenities,
+      electricityPrice: listings.electricityPrice, waterPrice: listings.waterPrice,
+      waterUnit: listings.waterUnit, managementFee: listings.managementFee,
     })
     .from(listings)
     .innerJoin(wards, eq(wards.id, listings.wardId))
@@ -239,6 +242,23 @@ export async function getListingBySlug(slug: string): Promise<ListingLookup> {
       images: images.map((i) => listingImageUrl(i.path)),
     },
   };
+}
+
+/** Who manages a published listing (spec §4): name and number of published listings, nothing else. */
+export async function getListingAgent(listingId: string) {
+  "use cache";
+  cacheTag(TAGS.listings);
+  cacheLife("hours");
+  const [agent] = await db.select({ id: users.id, name: users.name }).from(listings)
+    .innerJoin(propertyRequests, eq(propertyRequests.id, listings.propertyRequestId))
+    .innerJoin(users, eq(users.id, propertyRequests.assignedAgentId))
+    .where(and(eq(listings.id, listingId), published, eq(users.isActive, true)))
+    .limit(1);
+  if (!agent) return null;
+  const [{ n }] = await db.select({ n: count() }).from(listings)
+    .innerJoin(propertyRequests, eq(propertyRequests.id, listings.propertyRequestId))
+    .where(and(published, eq(propertyRequests.assignedAgentId, agent.id)));
+  return { name: agent.name, listingCount: n };
 }
 
 // ---------- Build-time / sitemap ----------

@@ -1,30 +1,24 @@
 import { z } from "zod";
-import { AMENITIES, FURNISHINGS } from "@/domain/listing-features";
+import { COST_MAX, WATER_UNITS } from "@/domain/listing-features";
 import { propertyRequestSchema } from "./property-request";
+import { blankToNull, rentalTermsSchema } from "./rental-terms";
 
-const blankToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
+export { rentalTermsSchema };
 
-/** Optional whole number in [min, max]; a blank field means "not set". Same ranges as the DB CHECKs. */
-const monthsInRange = (min: number, max: number, label: string) =>
+/** Optional amount in VND, typed as "3500" or "3.500"; blank means unknown, 0 means no extra charge. */
+export const optionalVnd = (max: number, label: string) =>
   z.preprocess(
-    (v) => (blankToNull(v) == null ? null : Number(v)),
-    z.number(`${label} phải là số`).int(`${label} phải là số nguyên`)
-      .min(min, `${label} từ ${min} đến ${max} tháng`).max(max, `${label} từ ${min} đến ${max} tháng`)
-      .nullable(),
+    (v) => (blankToNull(v) == null ? null : Number(String(v).replace(/[.,\s]/g, ""))),
+    z.number(`${label} phải là số`).int(`${label} phải là số nguyên`).min(0, `${label} không hợp lệ`)
+      .max(max, `${label} tối đa ${max.toLocaleString("vi-VN")} ₫`).nullable(),
   );
 
-/** Rental terms and amenities (spec §4): all optional, none needed to publish. */
-export const rentalTermsSchema = z.object({
-  depositMonths: monthsInRange(0, 12, "Tiền cọc"),
-  minLeaseMonths: monthsInRange(1, 60, "Thời hạn thuê tối thiểu"),
-  // Blank or missing (e.g. an older form) both mean "not set".
-  furnishing: z.preprocess((v) => blankToNull(v) ?? null, z.enum(FURNISHINGS, "Nội thất không hợp lệ").nullable()),
-  availableFrom: z.preprocess((v) => blankToNull(v) ?? null, z.iso.date("Ngày dọn vào không hợp lệ").nullable()),
-  // A form sends one value per ticked checkbox: none → undefined, one → string, several → array.
-  amenities: z.preprocess(
-    (v) => (v == null ? [] : Array.isArray(v) ? v : [v]),
-    z.array(z.enum(AMENITIES, "Tiện ích không hợp lệ")).transform((list) => [...new Set(list)]),
-  ),
+/** Running costs (spec §4): all optional. */
+export const listingCostsSchema = z.object({
+  electricityPrice: optionalVnd(COST_MAX.electricityPrice, "Giá điện"),
+  waterPrice: optionalVnd(COST_MAX.waterPrice, "Giá nước"),
+  waterUnit: z.enum(WATER_UNITS, "Cách tính nước không hợp lệ").default("m3"),
+  managementFee: optionalVnd(COST_MAX.managementFee, "Phí quản lý"),
 });
 
 /**
@@ -50,7 +44,8 @@ export const listingSchema = propertyRequestSchema
         .nullable().default(null),
     ),
   })
-  .extend(rentalTermsSchema.shape);
+  .extend(rentalTermsSchema.shape)
+  .extend(listingCostsSchema.shape);
 
 /** Price page: one field, same rules as the full form. */
 export const listingPriceSchema = listingSchema.pick({ monthlyPrice: true });

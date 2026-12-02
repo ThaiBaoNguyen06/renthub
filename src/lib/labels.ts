@@ -3,6 +3,7 @@ import type { EnquiryAction } from "@/domain/enquiry";
 import type { Amenity, Furnishing } from "@/domain/listing-features";
 import type { RequestStatus } from "@/domain/property-request";
 import type { ReportAction, ReportReason, ReportStatus } from "@/domain/report";
+import type { ViewingSide, ViewingStatus } from "@/domain/viewing";
 
 /** Agent listing form. The public page has its own vi/en labels in src/lib/i18n/messages.ts. */
 export const AMENITY_LABEL: Record<Amenity, string> = {
@@ -24,6 +25,8 @@ export const FURNISHING_LABEL: Record<Furnishing, string> = {
   basic: "Cơ bản",
   none: "Không nội thất",
 };
+
+export const ROLE_LABEL = { host: "Chủ nhà", agent: "Môi giới", client: "Người thuê", admin: "Quản trị" } as const;
 
 export const ENQUIRY_ACTION_LABEL: Record<EnquiryAction, string> = {
   mark_contacted: "Đánh dấu đã liên hệ",
@@ -80,6 +83,21 @@ export const ENQUIRY_STATUS_STYLE = {
   contacted: "bg-green-50 text-green-700",
   closed: "bg-slate-100 text-slate-500",
 } as const;
+
+const VIEWING_SETTLED = { confirmed: "Đã xác nhận", declined: "Bị từ chối", cancelled: "Đã huỷ" };
+/** Worded for the reader: who is waiting for whom. */
+export const VIEWING_STATUS_LABEL: Record<ViewingSide, Record<ViewingStatus, string>> = {
+  client: { pending: "Chờ môi giới xác nhận", proposed: "Môi giới đề nghị giờ này", ...VIEWING_SETTLED },
+  agent: { pending: "Chờ bạn xác nhận", proposed: "Chờ người thuê đồng ý", ...VIEWING_SETTLED },
+};
+
+export const VIEWING_STATUS_STYLE: Record<ViewingStatus, string> = {
+  pending: "bg-amber-50 text-amber-800",
+  proposed: "bg-blue-50 text-blue-700",
+  confirmed: "bg-green-50 text-green-700",
+  declined: "bg-red-50 text-red-700",
+  cancelled: "bg-slate-100 text-slate-500",
+};
 
 export const REPORT_REASON_LABEL: Record<ReportReason, string> = {
   false_info: "Tin đăng sai sự thật",

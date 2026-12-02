@@ -1,8 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { listingSchema, rentalTermsSchema } from "@/validators/listing";
+import { listingCostsSchema, listingSchema, rentalTermsSchema } from "@/validators/listing";
 
 // What the agent form sends when nothing in "Điều kiện thuê" / "Tiện ích" is filled in.
 const empty = { depositMonths: "", minLeaseMonths: "", furnishing: "", availableFrom: "" };
+
+describe("costs validator", () => {
+  it("keeps unknown (blank) apart from no extra charge (0)", () => {
+    expect(listingCostsSchema.parse({ electricityPrice: "", waterPrice: "0" })).toEqual({
+      electricityPrice: null, waterPrice: 0, waterUnit: "m3", managementFee: null,
+    });
+  });
+
+  it("accepts amounts typed with separators", () => {
+    expect(listingCostsSchema.parse({ electricityPrice: "3.500", managementFee: "1,200,000", waterPrice: "100000", waterUnit: "person" }))
+      .toEqual({ electricityPrice: 3500, managementFee: 1_200_000, waterPrice: 100_000, waterUnit: "person" });
+  });
+
+  it("rejects negative, too large or unknown values", () => {
+    for (const bad of [{ electricityPrice: "-1" }, { electricityPrice: "100001" }, { waterPrice: "abc" }, { waterUnit: "litre" }]) {
+      expect(listingCostsSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+});
 
 describe("rental terms validator", () => {
   it("treats blank fields as not set", () => {

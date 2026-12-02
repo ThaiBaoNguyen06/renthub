@@ -78,6 +78,41 @@
       "when": 1796207462571,
       "tag": "0010_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796209356345,
+      "tag": "0011_viewings",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796211277646,
+      "tag": "0012_listing_costs",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796211458257,
+      "tag": "0013_password_resets",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796211764372,
+      "tag": "0014_commission",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796214468557,
+      "tag": "0016_host_terms_commission_offer",
+      "breakpoints": true
     }
   ]
 }

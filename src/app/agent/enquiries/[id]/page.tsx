@@ -4,11 +4,13 @@ import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/action-button";
 import { ChatThread } from "@/components/chat-thread";
 import { EnquiryStatusBadge } from "@/components/enquiry-status-badge";
+import { ViewingInfo } from "@/components/viewing-card";
 import { nextEnquiryAction } from "@/domain/enquiry";
 import { requireRole } from "@/lib/auth";
 import { formatPriceVnd } from "@/lib/format";
 import { ENQUIRY_ACTION_LABEL } from "@/lib/labels";
 import { getConversation } from "@/services/enquiry-message-service";
+import { getLiveViewing } from "@/services/viewing-service";
 import { enquiryIdSchema } from "@/validators/enquiry";
 import { AgentShell } from "../../_components/agent-shell";
 import { changeEnquiryStatusAction } from "../actions";
@@ -30,6 +32,7 @@ async function Conversation({ params }: { params: Promise<{ id: string }> }) {
   const c = await getConversation(agent, id.data);
   if (!c) notFound(); // missing, or on another agent's listing
   const next = nextEnquiryAction(c.status);
+  const viewing = await getLiveViewing(agent, c.id);
 
   return (
     <div className="max-w-4xl">
@@ -56,6 +59,11 @@ async function Conversation({ params }: { params: Promise<{ id: string }> }) {
           />
         )}
       </div>
+      {viewing && (
+        <section aria-label="Lịch xem nhà" className="mb-4 rounded-2xl border border-line p-4">
+          <ViewingInfo viewing={viewing} side="agent" />
+        </section>
+      )}
       {/* The status in the key: closing from this page swaps the reply box for the read-only note at once. */}
       <ChatThread
         key={`${c.id}-${c.status === "closed"}`}

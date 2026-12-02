@@ -18,6 +18,10 @@ export function listingFormValues(l: AgentListing): Record<string, string> {
     minLeaseMonths: l.minLeaseMonths?.toString() ?? "",
     furnishing: l.furnishing ?? "",
     availableFrom: l.availableFrom ?? "",
+    electricityPrice: l.electricityPrice?.toString() ?? "",
+    waterPrice: l.waterPrice?.toString() ?? "",
+    waterUnit: l.waterUnit,
+    managementFee: l.managementFee?.toString() ?? "",
     amenities: l.amenities.join(","),
   };
 }

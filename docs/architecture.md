@@ -128,7 +128,7 @@ src/
     admin/                  # Admin: create agent accounts
     api/auth/[...nextauth]/ # next-auth
     sitemap.ts, robots.ts
-  domain/                   # pure rules: property-request.ts, listing.ts, enquiry.ts
+  domain/                   # pure rules: property-request.ts, listing.ts, enquiry.ts, viewing.ts, …
   services/                 # use cases: property-request.service.ts, listing.service.ts, ...
   db/
     schema.ts               # matches docs/database.md
@@ -200,15 +200,16 @@ The domain check gives a friendly error; the conditional `WHERE` makes it safe u
 | Concern | Control |
 |---|---|
 | Authentication | next-auth Credentials provider, bcrypt (cost 12), JWT session in an HttpOnly, Secure, SameSite=Lax cookie, 7-day expiry |
+| Passwords | Reset links: 256-bit random token, only its sha256 stored, one use, 1 hour, opening the page does not use it up (chat apps preview links). `users.session_version` is checked on every request, so a new password ends all earlier logins. Reset: 10 tries / 15 min per IP; change: 5 / 15 min per user |
 | Authorization | `requireRole()` at the entry point + ownership/assignment checks inside services. Proxy (`src/proxy.ts`, formerly middleware) only redirects unauthenticated users; it is **not** the security boundary |
 | Self-registration | Only `host`/`client` accepted by the register schema; `agent` created by `admin` only |
 | Mass assignment | zod schemas list allowed fields; `hostId`, `assignedAgentId`, `status`, `role` never accepted from input |
 | Data API exposure | RLS enabled on all tables with no policies; Supabase anon key not used by the app |
 | Storage | Listing photos in a public bucket (they are public anyway); uploads only through server-issued signed URLs; size/type checks (JPEG/PNG/WebP, ≤ 5 MB) |
-| Abuse | Login: 5 attempts / 15 min per email and 20 per IP; register: 5 / hour per IP (`src/lib/rate-limit.ts`, counters in the `rate_limits` table, keys hashed). Enquiries: 5 / hour per client and one open enquiry per listing (`src/domain/enquiry.ts`). Messages: 20 / minute per user. Reports: 5 / hour per client |
+| Abuse | Login: 5 attempts / 15 min per email and 20 per IP; register: 5 / hour per IP (`src/lib/rate-limit.ts`, counters in the `rate_limits` table, keys hashed). Enquiries: 5 / hour per client and one open enquiry per listing (`src/domain/enquiry.ts`). Messages: 20 / minute per user. Viewings: 10 bookings / hour per client. Reports: 5 / hour per client |
 | Headers | CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy — set in `next.config.ts`. CSP keeps `script-src 'unsafe-inline'` (Next's inline bootstrap scripts): nonces would force every page to render per request and drop the Phase 5 prerendering. `connect-src` allows only the Supabase project (photo uploads) |
 | Secrets | Only in env vars (`.env.example` lists them); `SUPABASE_SECRET_KEY` is used only in `src/lib/storage.ts` (`server-only`), never `NEXT_PUBLIC_` |
-| Privacy | Host address line and internal notes never leave authorized views; public pages read only `listings` |
+| Privacy | Host address line and internal notes never leave authorized views; public pages read only `listings`, plus the managing Agent's name |
 | Audit | `property_request_status_history` records every request transition |
 | Monitoring | `GET /api/health` (200 / 503, DB ping) for uptime checks; `src/instrumentation.ts` logs every server error as one JSON line (digest matches the "Mã lỗi" on the error page). Sentry plugs in there once a DSN exists |
 

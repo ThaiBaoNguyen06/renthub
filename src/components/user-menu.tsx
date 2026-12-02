@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { dashboardPath, getCurrentUser, getSession } from "@/lib/auth";
+import { dashboardPath, getCurrentUser } from "@/lib/auth";
 import { getMessages, type Locale } from "@/lib/i18n/messages";
 import { countClientUnread } from "@/services/enquiry-service";
 import { UserIcon } from "./icons";
@@ -9,13 +9,13 @@ import { UnreadBadge } from "./unread-badge";
 
 /** Account icon + ☰ menu for the signed-in visitor. Reads the session: render inside <Suspense>. */
 export async function UserMenu({ locale }: { locale: Locale }) {
-  const session = await getSession();
-  if (!session) return <GuestMenu locale={locale} />;
+  const user = await getCurrentUser();
+  if (!user) return <GuestMenu locale={locale} />;
 
   const t = getMessages(locale);
-  const href = dashboardPath(session.user.role);
-  const isClient = session.user.role === "client";
-  const name = session.user.name?.trim() || session.user.email || "";
+  const href = dashboardPath(user.role);
+  const isClient = user.role === "client";
+  const name = user.name.trim() || user.email;
   return (
     <div className="flex items-center gap-1 sm:gap-2">
       <Link
@@ -27,7 +27,7 @@ export async function UserMenu({ locale }: { locale: Locale }) {
         {name.charAt(0) || <UserIcon />}
         {isClient && <Suspense fallback={null}><ClientUnread label={t.menu.unread} /></Suspense>}
       </Link>
-      <SiteMenu locale={locale} user={{ name, dashboardHref: href, isClient }} />
+      <SiteMenu locale={locale} user={{ name, dashboardHref: href, role: user.role }} />
     </div>
   );
 }

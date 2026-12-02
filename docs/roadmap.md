@@ -128,6 +128,9 @@ gantt
 - [x] Agent: enquiries inbox for own listings; `new → contacted → closed`
 - [x] Tests: client sees only own enquiries; agent only enquiries on own listings
 - [x] Client–Agent messages on each enquiry, unread counts (spec §5 "Messages", added 2026-12-02; migration 0009)
+- [x] Viewings: book from the listing or the conversation, Agent confirms / proposes / declines, "Lịch hẹn" pages for both (spec §5 "Viewings", added 2026-12-02; migration 0011)
+- [x] Listing page: running costs, move-in amount and the managing Agent (spec §4, added 2026-12-02; migration 0012)
+- [x] Commission: entered when claiming a request, "Hoa hồng" page with expected and received totals (spec §3 "Commission", added 2026-12-02; migration 0014)
 - [x] Client reports to the admin, admin report list (spec §7, added 2026-12-02; migration 0010)
 
 **Done when:** the full spec §6 flow works manually.
@@ -140,6 +143,8 @@ gantt
 - [x] Security headers (CSP, HSTS, …); review env vars and bucket permissions
   - CSP keeps `script-src 'unsafe-inline'`: nonces would make every page dynamic and break Partial Prerendering.
 - [x] Login / register rate limits (`rate_limits` table, migration 0007)
+- [x] Forgotten password (reset link from the admin) and change password (spec §8, migration 0013)
+- [ ] Send reset links by email and verify emails at sign-up — waiting for the domain (Q4)
 - [x] `/api/health`; server errors logged as JSON lines from `src/instrumentation.ts`
 - [ ] Sentry wired (server + client) — waiting for a Sentry DSN from the owner; it plugs into `onRequestError`
 - [x] Empty states, error pages (404, 500) in Vietnamese

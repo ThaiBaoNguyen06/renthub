@@ -47,7 +47,7 @@ test("roles cannot open other roles' areas", async ({ browser }) => {
     await expectNotFound(client);
   }
   const host = await loginAs(browser, hostA);
-  for (const path of ["/agent", "/account/enquiries", "/account/saved"]) {
+  for (const path of ["/agent", "/account/enquiries", "/account/viewings", "/account/saved"]) {
     await host.goto(path);
     await expectNotFound(host);
   }

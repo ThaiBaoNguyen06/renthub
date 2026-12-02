@@ -17,6 +17,7 @@
 | `enquiry_messages` | Messages between the Client and the Agent of an enquiry |
 | `saved_listings` | Listings a Client has saved |
 | `reports` | Problems a Client reports to the admin |
+| `password_resets` | One-time links for setting a new password |
 | `rate_limits` | Attempt counters for login / register / message throttling (no relations) |
 
 ```mermaid
@@ -35,6 +36,7 @@ erDiagram
   users ||--o{ enquiry_messages : "sender_id"
   users ||--o{ reports : "reporter_id"
   listings |o--o{ reports : "listing_id"
+  users ||--o{ password_resets : "user_id"
   users ||--o{ saved_listings : "client_id"
   listings ||--o{ saved_listings : "listing_id"
 ```
@@ -58,6 +60,7 @@ erDiagram
 | `enquiry_status` | `new`, `contacted`, `closed` |
 | `furnishing` | `full`, `basic`, `none` |
 | `report_reason` | `false_info`, `scam`, `agent`, `website`, `other` |
+| `viewing_status` | `pending`, `proposed`, `confirmed`, `declined`, `cancelled` |
 | `report_status` | `new`, `in_progress`, `resolved` |
 
 ## Tables
@@ -71,6 +74,7 @@ erDiagram
 | `email` | varchar(254) not null, **unique** | Stored lowercase |
 | `phone` | varchar(20) | |
 | `password_hash` | text not null | bcrypt |
+| `session_version` | integer not null, default 0 | Copied into the login token. Goes up with every password change, so older logins stop working |
 | `role` | `user_role` not null | Self-registration only allows `host` or `client` |
 | `is_active` | boolean not null, default true | Admin can disable an account; disabled users cannot log in |
 | `created_at`, `updated_at` | timestamptz not null | |
@@ -107,7 +111,11 @@ Seed data (inserted by a migration): **Tân Thuận, Phú Thuận, Tân Mỹ, T�
 | `bedrooms` | smallint | |
 | `bathrooms` | smallint | |
 | `host_notes` | text | Notes for the Agent; internal |
+| `deposit_months`, `min_lease_months`, `furnishing`, `available_from`, `amenities` | same types and CHECKs as on `listings` | Entered by the Host, optional (migration 0016). Copied to the draft listing |
+| `commission_offer_percent` | smallint, CHECK 1–200 | Host's offer: % of one month's rent, paid once (spec §3); null = to be discussed. Seen by the Host and Agents, never public. Not the same as `commission_amount` |
 | `agent_notes` | text | Agent's internal notes; never public |
+| `commission_amount` | bigint, CHECK ≥ 0 | VND, entered by the assigned Agent (spec §3 "Commission"). **Private**: only that Agent |
+| `commission_received_at` | timestamptz | Set when the Agent marks it received; CHECK: needs an amount |
 | `submitted_at` | timestamptz not null, default now() | Updated on resubmit |
 | `created_at`, `updated_at` | timestamptz not null | |
 
@@ -154,6 +162,10 @@ Written in the **same transaction** as the status update on `property_requests`.
 | `min_lease_months` | smallint, CHECK 1–60 | Rental term, optional |
 | `furnishing` | `furnishing` | Rental term, optional |
 | `available_from` | date | Rental term, optional; null or a past date = available now |
+| `electricity_price` | integer, CHECK 0–100,000 | VND per kWh, optional; null = unknown, 0 = no extra charge (same for the next two) |
+| `water_price` | integer, CHECK 0–1,000,000 | VND per `water_unit`, optional |
+| `water_unit` | `water_unit` (`m3`, `person`) not null, default `m3` | `person` = per person per month |
+| `management_fee` | integer, CHECK 0–100,000,000 | VND per month for the whole home, optional |
 | `amenities` | text[] not null, default `'{}'` | CHECK: only the 11 keys in `src/domain/listing-features.ts` (`wifi`, `air_conditioning`, `washing_machine`, `fridge`, `kitchen`, `water_heater`, `balcony`, `elevator`, `parking`, `security`, `pets_allowed`) |
 | `published_at` | timestamptz | Set when first published |
 | `created_at`, `updated_at` | timestamptz not null | |
@@ -162,7 +174,7 @@ Indexes: `(status, published_at desc)`, `(ward_id)`, `(monthly_price)`.
 
 The managing Agent is **not stored** here: it is always `property_requests.assigned_agent_id` of the linked request. This avoids two places disagreeing about who owns the listing.
 
-Publishing requires: `title`, `monthly_price`, `ward_id` filled, and at least one row in `listing_images`. Checked in the service. Rental terms and amenities (added 2026-12-02, migration 0008) are optional and never block publishing.
+Publishing requires: `title`, `monthly_price`, `ward_id` filled, and at least one row in `listing_images`. Checked in the service. Rental terms and amenities (added 2026-12-02, migration 0008) and costs (migration 0012) are optional and never block publishing.
 
 ### `listing_images`
 
@@ -213,6 +225,23 @@ Index: `(enquiry_id, id)`.
 
 Sending locks the enquiry row (`SELECT … FOR UPDATE`), so within one conversation ids are committed in order: a reader that has seen id N never misses a lower one. The same lock stops a message slipping into an enquiry that is being closed.
 
+### `viewings`
+
+Appointments to see a home (spec §5 "Viewings", migration 0011). Rules in `src/domain/viewing.ts`.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `enquiry_id` | uuid not null → `enquiries.id`, ON DELETE CASCADE | Gives the Client, the listing and (through the request) the Agent; none of them is stored again |
+| `starts_at` | timestamptz not null | Overwritten when the Agent proposes another time; the old one stays readable in the conversation |
+| `status` | `viewing_status` not null, default `pending` | |
+| `reason` | text | Set only by the Agent: why it was declined or cancelled. CHECK: required when `declined` |
+| `created_at`, `updated_at` | timestamptz not null | |
+
+Indexes: `(enquiry_id)`, `(status, starts_at)`.
+
+Every change locks the enquiry row first (`SELECT … FOR UPDATE`), so there is never more than one live viewing per enquiry, and the enquiry cannot be closed in between. Confirming also takes `pg_advisory_xact_lock` per Agent before checking for a clash.
+
 ### `saved_listings`
 
 | Column | Type | Notes |
@@ -238,6 +267,22 @@ Problems a Client reports to the admin (spec §7, migration 0010). Readable only
 | `created_at`, `updated_at` | timestamptz not null | |
 
 Indexes: `(status, created_at)`, `(reporter_id)`.
+
+### `password_resets`
+
+Reset links (spec §8). Rows are kept as a record of who issued a link and whether it was used.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `user_id` | uuid not null → `users.id`, ON DELETE CASCADE | Whose password |
+| `token_hash` | char(64) not null, **unique** | sha256 of the random token. The token itself is only in the link |
+| `created_by` | uuid → `users.id` | The admin; null = created from the command line |
+| `expires_at` | timestamptz not null | 1 hour after creation; set to now when the link is cancelled |
+| `used_at` | timestamptz | Set by the same conditional update that accepts the link, so it works only once |
+| `created_at` | timestamptz not null | |
+
+Index: `(user_id)`.
 
 ### `rate_limits`
 
@@ -267,7 +312,9 @@ One atomic `INSERT … ON CONFLICT (key) DO UPDATE` per attempt: the count resta
 | Listing only from approved request | Service checks request status inside the create transaction |
 | Only published listings are public | Public queries filter `status = 'published'` |
 | Only the Client and the managing Agent see a conversation | Every message query goes through the same ownership condition as the enquiry itself |
-| Internal notes not public | Notes live only on `property_requests`; public pages read only `listings` |
+| One live viewing per Client and listing | One open enquiry per Client and listing + a check under the enquiry row lock |
+| No two confirmed viewings at once for an Agent | Check under an advisory lock per Agent |
+| Internal notes not public | Notes live only on `property_requests`; public pages read only `listings`, plus the managing Agent's name (`getListingAgent`) |
 
 ## Supabase notes
 

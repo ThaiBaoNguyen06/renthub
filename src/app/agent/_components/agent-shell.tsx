@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChartIcon, FileIcon, GridIcon, HomeIcon, MessageIcon } from "@/components/icons";
+import { CalendarIcon, ChartIcon, FileIcon, GridIcon, HomeIcon, MessageIcon, WalletIcon } from "@/components/icons";
 import { Logo } from "@/components/site-header";
 import { UnreadBadge } from "@/components/unread-badge";
 import { GuestMenu, UserMenu } from "@/components/user-menu";
 import { getCurrentUser } from "@/lib/auth";
 import { WithLocale } from "@/lib/i18n/server";
 import { countAgentAttention } from "@/services/enquiry-service";
+import { countPendingViewings } from "@/services/viewing-service";
 
 const TABS = [
   { key: "overview", href: "/agent", label: "Tổng quan", Icon: GridIcon },
@@ -14,6 +15,8 @@ const TABS = [
   { key: "listings", href: "/agent/listings", label: "Tin đăng", Icon: HomeIcon },
   { key: "prices", href: "/agent/prices", label: "Giá thuê", Icon: ChartIcon },
   { key: "enquiries", href: "/agent/enquiries", label: "Liên hệ", Icon: MessageIcon },
+  { key: "viewings", href: "/agent/viewings", label: "Lịch hẹn", Icon: CalendarIcon },
+  { key: "commissions", href: "/agent/commissions", label: "Hoa hồng", Icon: WalletIcon },
 ] as const;
 
 /** Frame for every /agent page, in the style of the public homepage: logo, icon tabs, content. */
@@ -50,6 +53,7 @@ export function AgentShell({ title, active, children }: {
                   <Icon />
                   {label}
                   {key === "enquiries" && <Suspense fallback={null}><WaitingConversations /></Suspense>}
+                  {key === "viewings" && <Suspense fallback={null}><PendingViewings /></Suspense>}
                 </Link>
               </li>
             ))}
@@ -63,6 +67,12 @@ export function AgentShell({ title, active, children }: {
       </main>
     </>
   );
+}
+
+async function PendingViewings() {
+  const user = await getCurrentUser();
+  if (user?.role !== "agent") return null;
+  return <UnreadBadge count={await countPendingViewings(user)} label="lịch hẹn chờ xác nhận" className="absolute -right-2 top-0" />;
 }
 
 async function WaitingConversations() {

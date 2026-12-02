@@ -1,13 +1,16 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
-import { listingImages, listings, propertyRequests, propertyRequestStatusHistory, users, wards } from "@/db/schema";
+import {
+  enquiries, listingImages, listings, propertyRequests, propertyRequestStatusHistory, savedListings, users, wards,
+} from "@/db/schema";
 import {
   canEdit,
   canTransition,
   EDITABLE_STATUSES,
   type Actor,
   type RequestAction,
+  type RequestStatus,
 } from "@/domain/property-request";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import type { PropertyRequestInput } from "@/validators/property-request";
@@ -94,7 +97,7 @@ export async function updateRequest(actor: Actor, requestId: string, input: Prop
 
 // ---------- Status changes (one path for every transition) ----------
 
-async function transition(actor: Actor, requestId: string, action: RequestAction, reason?: string | null) {
+async function transition(actor: Actor, requestId: string, action: RequestAction, reason?: string | null, commissionAmount?: number | null) {
   const state = await loadState(requestId, actor, action);
   const check = canTransition(state, action, actor, reason);
   if (!check.ok) throw TRANSITION_ERRORS[check.error]();
@@ -114,6 +117,7 @@ async function transition(actor: Actor, requestId: string, action: RequestAction
       .set({
         status: check.to,
         ...(takes && { assignedAgentId: actor.id }),
+        ...(action === "claim" && { commissionAmount }),
         ...(action === "resubmit" && { submittedAt: sql`now()` }),
       })
       .where(and(eq(propertyRequests.id, requestId), eq(propertyRequests.status, state.status), who))
@@ -147,9 +151,10 @@ function assertAgent(actor: Actor) {
   if (actor.role !== "agent") throw new ForbiddenError();
 }
 
-export function claimRequest(actor: Actor, requestId: string) {
+/** The commission is optional here and can be changed later (commission-service). */
+export function claimRequest(actor: Actor, requestId: string, commissionAmount: number | null = null) {
   assertAgent(actor);
-  return transition(actor, requestId, "claim");
+  return transition(actor, requestId, "claim", null, commissionAmount);
 }
 
 export function requestChanges(actor: Actor, requestId: string, reason: string) {
@@ -233,6 +238,7 @@ export async function getRequestForAgent(actor: Actor, requestId: string) {
     .select({
       ...detailColumns,
       agentNotes: propertyRequests.agentNotes,
+      commissionAmount: propertyRequests.commissionAmount,
       hostName: users.name,
       hostEmail: users.email,
       hostPhone: users.phone,
@@ -248,33 +254,74 @@ export async function getRequestForAgent(actor: Actor, requestId: string) {
   if (!request) return null;
 
   const mine = request.assignedAgentId === actor.id;
-  const { hostName, hostEmail, hostPhone, agentNotes, ...rest } = request;
+  const { hostName, hostEmail, hostPhone, agentNotes, commissionAmount, ...rest } = request;
   return {
     ...rest,
     host: mine ? { name: hostName, email: hostEmail, phone: hostPhone } : null,
     agentNotes: mine ? agentNotes : null,
+    commissionAmount: mine ? commissionAmount : null,
     history: await loadHistory(requestId),
   };
 }
 
 // ---------- Reads for the Host ----------
 
-export async function listMyRequests(actor: Actor) {
+/**
+ * The Host's requests (or just one), each with its Agent, listing and interest (spec §4).
+ * Interest is two numbers; nothing about the Clients themselves is selected.
+ */
+export async function listMyRequests(actor: Actor, requestId?: string) {
   assertHost(actor);
-  return db
+  const rows = await db
     .select({
       id: propertyRequests.id,
       title: propertyRequests.title,
       status: propertyRequests.status,
+      propertyType: propertyRequests.propertyType,
       monthlyPrice: propertyRequests.monthlyPrice,
       wardName: wards.name,
       submittedAt: propertyRequests.submittedAt,
+      agentName: users.name,
+      agentPhone: users.phone,
+      listing: {
+        status: listings.status,
+        title: listings.title,
+        slug: listings.slug,
+        monthlyPrice: listings.monthlyPrice,
+      },
+      coverPath: sql<string | null>`(
+        select ${listingImages.storagePath} from ${listingImages}
+        where ${listingImages.listingId} = ${listings.id}
+        order by ${listingImages.sortOrder}, ${listingImages.createdAt} limit 1)`,
+      enquirers: sql<number>`(
+        select count(distinct ${enquiries.clientId})::int from ${enquiries}
+        where ${enquiries.listingId} = ${listings.id})`,
+      saves: sql<number>`(
+        select count(*)::int from ${savedListings}
+        where ${savedListings.listingId} = ${listings.id})`,
     })
     .from(propertyRequests)
     .innerJoin(wards, eq(wards.id, propertyRequests.wardId))
-    .where(eq(propertyRequests.hostId, actor.id))
+    .leftJoin(users, eq(users.id, propertyRequests.assignedAgentId))
+    .leftJoin(listings, eq(listings.propertyRequestId, propertyRequests.id))
+    .where(and(eq(propertyRequests.hostId, actor.id), requestId ? eq(propertyRequests.id, requestId) : undefined))
     .orderBy(desc(propertyRequests.submittedAt));
+
+  return rows.map(({ agentName, agentPhone, listing, coverPath, ...r }) => {
+    // The content of a draft is the Agent's work in progress: the Host only learns that it exists.
+    const shown = listing && listing.status !== "draft" ? { ...listing, coverPath } : null;
+    return {
+      ...r,
+      agent: agentName && AGENT_VISIBLE.includes(r.status) ? { name: agentName, phone: agentPhone } : null,
+      listingStatus: listing?.status ?? null,
+      listing: shown,
+    };
+  });
 }
+
+const AGENT_VISIBLE: readonly RequestStatus[] = ["accepted", "needs_changes", "approved"];
+
+export type HostRequest = Awaited<ReturnType<typeof listMyRequests>>[number];
 
 /** One request with its history, or null if missing / not yours. Never returns agent_notes. */
 export async function getMyRequest(actor: Actor, requestId: string) {
@@ -308,6 +355,12 @@ const detailColumns = {
   bedrooms: propertyRequests.bedrooms,
   bathrooms: propertyRequests.bathrooms,
   hostNotes: propertyRequests.hostNotes,
+  depositMonths: propertyRequests.depositMonths,
+  minLeaseMonths: propertyRequests.minLeaseMonths,
+  furnishing: propertyRequests.furnishing,
+  availableFrom: propertyRequests.availableFrom,
+  amenities: propertyRequests.amenities,
+  commissionOfferPercent: propertyRequests.commissionOfferPercent,
   submittedAt: propertyRequests.submittedAt,
 };
 

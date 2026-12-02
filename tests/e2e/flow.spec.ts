@@ -88,7 +88,8 @@ test("spec §6: request → review → listing → enquiry", async ({ browser })
     await client.goto("/thue-nha-quan-7"); // public cache was refreshed by publish (updateTag)
     await client.getByRole("link", { name: new RegExp(finalTitle.replace(/[[\]]/g, "\\$&")) }).first().click();
     await expect(client.getByRole("heading", { level: 1, name: finalTitle })).toBeVisible();
-    await expect(client.getByLabel("Số điện thoại liên hệ")).toHaveValue("0908123456"); // pre-filled from the profile
+    await client.getByText("Nhắn tin hỏi môi giới").click(); // the booking form above has its own phone field
+    await expect(client.getByLabel("Số điện thoại liên hệ").last()).toHaveValue("0908123456"); // pre-filled from the profile
     await client.getByLabel("Lời nhắn cho môi giới").fill("Chào bạn, mình muốn xem nhà vào thứ Bảy này.");
     await client.getByRole("button", { name: "Gửi yêu cầu liên hệ" }).click();
     await expect(client.getByText("Bạn đã gửi yêu cầu cho tin này")).toBeVisible();
