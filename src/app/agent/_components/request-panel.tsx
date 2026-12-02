@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
 import { ListingStatusBadge } from "@/components/listing-status-badge";
-import { ReasonBanner, RequestHistory } from "@/components/request-details";
+import { amenityNames, formatOffer, ReasonBanner, RequestHistory } from "@/components/request-details";
 import { RequestStatusBadge } from "@/components/request-status-badge";
 import { canEditListing } from "@/domain/listing";
 import { canTransition, type Actor } from "@/domain/property-request";
@@ -40,9 +40,10 @@ export async function RequestPanel({ agent, requestId, wards, focusReject = fals
     ["Giá / m²", now.areaSqm ? vnd(Math.round(now.monthlyPrice / now.areaSqm)) : null],
     ["Phòng ngủ", now.bedrooms?.toString() ?? null],
     ["Phòng tắm", now.bathrooms?.toString() ?? null],
-    ["Cọc", listing?.depositMonths != null ? `${listing.depositMonths} tháng` : null],
-    ["Thuê tối thiểu", listing?.minLeaseMonths != null ? `${listing.minLeaseMonths} tháng` : null],
-    ["Nội thất", listing?.furnishing ? FURNISHING_LABEL[listing.furnishing] : null],
+    ["Cọc", now.depositMonths != null ? `${now.depositMonths} tháng` : null],
+    ["Thuê tối thiểu", now.minLeaseMonths != null ? `${now.minLeaseMonths} tháng` : null],
+    ["Nội thất", now.furnishing ? FURNISHING_LABEL[now.furnishing] : null],
+    ["Chủ nhà đề xuất hoa hồng", request.commissionOfferPercent != null ? formatOffer(request.monthlyPrice, request.commissionOfferPercent) : null],
     ["Hoa hồng của bạn", request.commissionAmount != null ? vnd(request.commissionAmount) : null],
   ];
   const summary = (
@@ -60,6 +61,7 @@ export async function RequestPanel({ agent, requestId, wards, focusReject = fals
           </div>
         ))}
       </dl>
+      {now.amenities.length > 0 && <p className="mt-4 text-sm"><span className="font-semibold">Tiện ích:</span> {amenityNames(now.amenities)}</p>}
       {now.description && <p className="mt-4 line-clamp-4 whitespace-pre-line text-sm text-ink-muted">{now.description}</p>}
     </>
   );
@@ -120,6 +122,7 @@ export async function RequestPanel({ agent, requestId, wards, focusReject = fals
               key={`claim-${focusClaim}`}
               action={claimRequestAction.bind(null, request.id)}
               monthlyPrice={request.monthlyPrice}
+              offerPercent={request.commissionOfferPercent}
               label="Chấp nhận"
               autoFocus={focusClaim}
             />

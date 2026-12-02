@@ -116,6 +116,8 @@ Seed data (inserted by a migration): **Tân Thuận, Phú Thuận, Tân Mỹ, T�
 | `bedrooms` | smallint | |
 | `bathrooms` | smallint | |
 | `host_notes` | text | Notes for the Agent; internal |
+| `deposit_months`, `min_lease_months`, `furnishing`, `available_from`, `amenities` | same types and CHECKs as on `listings` | Entered by the Host, optional (migration 0016). Copied to the draft listing |
+| `commission_offer_percent` | smallint, CHECK 1–200 | Host's offer: % of one month's rent, paid once (spec §3); null = to be discussed. Seen by the Host and Agents, never public. Not the same as `commission_amount` |
 | `agent_notes` | text | Agent's internal notes; never public |
 | `commission_amount` | bigint, CHECK ≥ 0 | VND, entered by the assigned Agent (spec §3 "Commission"). **Private**: only that Agent |
 | `commission_received_at` | timestamptz | Set when the Agent marks it received; CHECK: needs an amount |

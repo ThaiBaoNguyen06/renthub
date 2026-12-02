@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { AmenityFields, Field, RentalTermsFields } from "@/components/rental-terms-fields";
+import { OFFER_MAX_PERCENT } from "@/domain/commission";
 import { PROPERTY_TYPE_LABEL } from "@/lib/labels";
 import type { RequestFormState } from "./actions";
 
@@ -66,6 +68,27 @@ export function RequestForm({ action, wards, initial = {}, submitLabel, cancelHr
         <textarea name="description" rows={5} defaultValue={values.description} className={input} />
       </Field>
 
+      <RentalTermsFields values={values} errors={state.errors} />
+      <AmenityFields values={values} errors={state.errors} />
+
+      <fieldset className="rounded border border-line p-4">
+        <legend className="px-1 font-semibold">Hoa hồng cho môi giới <span className="text-sm font-normal text-ink-muted">(không bắt buộc)</span></legend>
+        <Field label="Phần trăm của một tháng tiền thuê, trả một lần (%)" error={err("commissionOfferPercent")}>
+          <input
+            name="commissionOfferPercent"
+            type="number"
+            min={1}
+            max={OFFER_MAX_PERCENT}
+            defaultValue={values.commissionOfferPercent}
+            placeholder="VD: 50 là nửa tháng, 100 là một tháng"
+            className={input}
+          />
+        </Field>
+        <p className="mt-2 text-sm text-ink-muted">
+          Chỉ bạn và môi giới thấy, không hiện trên tin đăng. Để trống nếu muốn trao đổi sau. Khi hồ sơ được duyệt, mức này không đổi được nữa.
+        </p>
+      </fieldset>
+
       <Field label="Ghi chú cho môi giới (không công khai)" error={err("hostNotes")}>
         <textarea name="hostNotes" rows={3} defaultValue={values.hostNotes} className={input} />
       </Field>
@@ -77,15 +100,5 @@ export function RequestForm({ action, wards, initial = {}, submitLabel, cancelHr
         <Link href={cancelHref} className="rounded border border-line px-5 py-2 font-medium hover:bg-slate-50">Quay lại</Link>
       </div>
     </form>
-  );
-}
-
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="text-sm font-medium">{label}</span>
-      {children}
-      {error && <span className="mt-1 block text-sm text-red-600">{error}</span>}
-    </label>
   );
 }
