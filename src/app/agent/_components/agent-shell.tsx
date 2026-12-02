@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { CalendarIcon, ChartIcon, FileIcon, GridIcon, HomeIcon, MessageIcon } from "@/components/icons";
+import { CalendarIcon, ChartIcon, FileIcon, GridIcon, HomeIcon, MessageIcon, WalletIcon } from "@/components/icons";
 import { Logo } from "@/components/site-header";
 import { UnreadBadge } from "@/components/unread-badge";
 import { GuestMenu, UserMenu } from "@/components/user-menu";
@@ -16,6 +16,7 @@ const TABS = [
   { key: "prices", href: "/agent/prices", label: "Giá thuê", Icon: ChartIcon },
   { key: "enquiries", href: "/agent/enquiries", label: "Liên hệ", Icon: MessageIcon },
   { key: "viewings", href: "/agent/viewings", label: "Lịch hẹn", Icon: CalendarIcon },
+  { key: "commissions", href: "/agent/commissions", label: "Hoa hồng", Icon: WalletIcon },
 ] as const;
 
 /** Frame for every /agent page, in the style of the public homepage: logo, icon tabs, content. */

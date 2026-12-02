@@ -28,7 +28,7 @@ export const rentalTermsSchema = z.object({
 });
 
 /** Optional amount in VND, typed as "3500" or "3.500"; blank means unknown, 0 means no extra charge. */
-const optionalVnd = (max: number, label: string) =>
+export const optionalVnd = (max: number, label: string) =>
   z.preprocess(
     (v) => (blankToNull(v) == null ? null : Number(String(v).replace(/[.,\s]/g, ""))),
     z.number(`${label} phải là số`).int(`${label} phải là số nguyên`).min(0, `${label} không hợp lệ`)

@@ -112,6 +112,8 @@ Seed data (inserted by a migration): **Tân Thuận, Phú Thuận, Tân Mỹ, T�
 | `bathrooms` | smallint | |
 | `host_notes` | text | Notes for the Agent; internal |
 | `agent_notes` | text | Agent's internal notes; never public |
+| `commission_amount` | bigint, CHECK ≥ 0 | VND, entered by the assigned Agent (spec §3 "Commission"). **Private**: only that Agent |
+| `commission_received_at` | timestamptz | Set when the Agent marks it received; CHECK: needs an amount |
 | `submitted_at` | timestamptz not null, default now() | Updated on resubmit |
 | `created_at`, `updated_at` | timestamptz not null | |
 

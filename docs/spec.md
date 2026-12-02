@@ -71,6 +71,16 @@ pending ──claim──▶ accepted ──approve──▶ approved
 - The backend controls the owner, assigned Agent and status; users must not be able to set these fields through content data.
 - Store a status change history: who made the change, when, and the reason.
 
+### Commission (added 2026-12-02, confirmed by the project owner)
+
+The Agent writes down the commission agreed for a home when claiming its Property Request, and follows it on the "Hoa hồng" page.
+
+- The amount is in VND and entered by the Agent; no one approves it. It may be left empty when claiming and filled in or changed later.
+- Only the assigned Agent sees it. Hosts, Clients, other Agents and public pages never do.
+- A commission is **expected** until the Agent marks it as received, which needs an amount and an `approved` request. The date is recorded, and the amount is locked; undoing the mark unlocks it.
+- Rejected and cancelled requests do not count.
+- It is a private record only: RentHub does not collect or pay commissions. One commission per Property Request.
+
 ## 4. Listing workflow
 
 Lifecycle: `draft → published → archived`.

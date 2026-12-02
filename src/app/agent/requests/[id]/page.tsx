@@ -9,6 +9,7 @@ import { requireRole } from "@/lib/auth";
 import { findListingIdForRequest } from "@/services/listing-service";
 import { getRequestForAgent } from "@/services/property-request-service";
 import { AgentShell } from "../../_components/agent-shell";
+import { ClaimForm } from "../../_components/claim-form";
 import { createListingAction } from "../../listings/actions";
 import { requestIdSchema } from "@/validators/property-request";
 import {
@@ -63,10 +64,7 @@ async function AgentRequest({ params }: { params: Promise<{ id: string }> }) {
 
       {can.claim && (
         <section className="mt-6 max-w-2xl space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <ActionButton action={claimRequestAction.bind(null, request.id)} label="Chấp nhận hồ sơ" variant="primary" />
-            <p className="text-sm text-ink-muted">Bạn sẽ phụ trách hồ sơ này và thấy liên hệ của chủ nhà.</p>
-          </div>
+          <ClaimForm action={claimRequestAction.bind(null, request.id)} monthlyPrice={request.monthlyPrice} label="Chấp nhận hồ sơ" />
           <ReasonForm
             action={rejectRequestAction.bind(null, request.id)}
             label="Không chấp nhận"

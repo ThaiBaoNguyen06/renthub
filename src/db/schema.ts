@@ -67,6 +67,9 @@ export const propertyRequests = pgTable("property_requests", {
   bathrooms: smallint("bathrooms"),
   hostNotes: text("host_notes"),
   agentNotes: text("agent_notes"),                                     // nội bộ, không bao giờ public
+  // Hoa hồng của Agent phụ trách (spec §3 "Commission"): RIÊNG TƯ, chỉ Agent đó thấy
+  commissionAmount: bigint("commission_amount", { mode: "number" }),   // VND
+  commissionReceivedAt: timestamp("commission_received_at", { withTimezone: true }),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
   ...timestamps,
 }, (t) => [
@@ -74,6 +77,8 @@ export const propertyRequests = pgTable("property_requests", {
   index("property_requests_host_idx").on(t.hostId),
   index("property_requests_agent_idx").on(t.assignedAgentId),
   check("property_requests_price_positive", sql`${t.monthlyPrice} > 0`),
+  check("property_requests_commission_not_negative", sql`${t.commissionAmount} >= 0`),
+  check("property_requests_commission_received_has_amount", sql`${t.commissionReceivedAt} is null or ${t.commissionAmount} is not null`),
 ]).enableRLS();
 
 // ---------- Lịch sử trạng thái: ai, khi nào, vì sao ----------

@@ -94,7 +94,7 @@ export async function updateRequest(actor: Actor, requestId: string, input: Prop
 
 // ---------- Status changes (one path for every transition) ----------
 
-async function transition(actor: Actor, requestId: string, action: RequestAction, reason?: string | null) {
+async function transition(actor: Actor, requestId: string, action: RequestAction, reason?: string | null, commissionAmount?: number | null) {
   const state = await loadState(requestId, actor, action);
   const check = canTransition(state, action, actor, reason);
   if (!check.ok) throw TRANSITION_ERRORS[check.error]();
@@ -114,6 +114,7 @@ async function transition(actor: Actor, requestId: string, action: RequestAction
       .set({
         status: check.to,
         ...(takes && { assignedAgentId: actor.id }),
+        ...(action === "claim" && { commissionAmount }),
         ...(action === "resubmit" && { submittedAt: sql`now()` }),
       })
       .where(and(eq(propertyRequests.id, requestId), eq(propertyRequests.status, state.status), who))
@@ -147,9 +148,10 @@ function assertAgent(actor: Actor) {
   if (actor.role !== "agent") throw new ForbiddenError();
 }
 
-export function claimRequest(actor: Actor, requestId: string) {
+/** The commission is optional here and can be changed later (commission-service). */
+export function claimRequest(actor: Actor, requestId: string, commissionAmount: number | null = null) {
   assertAgent(actor);
-  return transition(actor, requestId, "claim");
+  return transition(actor, requestId, "claim", null, commissionAmount);
 }
 
 export function requestChanges(actor: Actor, requestId: string, reason: string) {
@@ -233,6 +235,7 @@ export async function getRequestForAgent(actor: Actor, requestId: string) {
     .select({
       ...detailColumns,
       agentNotes: propertyRequests.agentNotes,
+      commissionAmount: propertyRequests.commissionAmount,
       hostName: users.name,
       hostEmail: users.email,
       hostPhone: users.phone,
@@ -248,11 +251,12 @@ export async function getRequestForAgent(actor: Actor, requestId: string) {
   if (!request) return null;
 
   const mine = request.assignedAgentId === actor.id;
-  const { hostName, hostEmail, hostPhone, agentNotes, ...rest } = request;
+  const { hostName, hostEmail, hostPhone, agentNotes, commissionAmount, ...rest } = request;
   return {
     ...rest,
     host: mine ? { name: hostName, email: hostEmail, phone: hostPhone } : null,
     agentNotes: mine ? agentNotes : null,
+    commissionAmount: mine ? commissionAmount : null,
     history: await loadHistory(requestId),
   };
 }

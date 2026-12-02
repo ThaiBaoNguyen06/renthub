@@ -12,6 +12,7 @@ import { getRequestForAgent } from "@/services/property-request-service";
 import { createListingAction, updateListingAction } from "../listings/actions";
 import { claimRequestAction, rejectRequestAction, saveAgentNotesAction } from "../requests/actions";
 import { NotesForm, ReasonForm } from "../requests/[id]/review-forms";
+import { ClaimForm } from "./claim-form";
 import { EditListing } from "./edit-listing";
 import { listingFormValues } from "./listing-form-values";
 import { Cover } from "./request-card";
@@ -24,8 +25,8 @@ const pillPrimary = "rounded-full bg-brand px-5 py-2 text-sm font-semibold text-
  * Everything about one request, in three columns. Once it has a listing, the panel shows and edits
  * the listing; the Host's original stays on the request page.
  */
-export async function RequestPanel({ agent, requestId, wards, focusReject = false }: {
-  agent: Actor; requestId: string; wards: { id: number; name: string }[]; focusReject?: boolean;
+export async function RequestPanel({ agent, requestId, wards, focusReject = false, focusClaim = false }: {
+  agent: Actor; requestId: string; wards: { id: number; name: string }[]; focusReject?: boolean; focusClaim?: boolean;
 }) {
   const [request, listingId] = await Promise.all([getRequestForAgent(agent, requestId), findListingIdForRequest(agent, requestId)]);
   if (!request) return null; // missing, or another agent took it
@@ -42,6 +43,7 @@ export async function RequestPanel({ agent, requestId, wards, focusReject = fals
     ["Cọc", listing?.depositMonths != null ? `${listing.depositMonths} tháng` : null],
     ["Thuê tối thiểu", listing?.minLeaseMonths != null ? `${listing.minLeaseMonths} tháng` : null],
     ["Nội thất", listing?.furnishing ? FURNISHING_LABEL[listing.furnishing] : null],
+    ["Hoa hồng của bạn", request.commissionAmount != null ? vnd(request.commissionAmount) : null],
   ];
   const summary = (
     <>
@@ -114,7 +116,13 @@ export async function RequestPanel({ agent, requestId, wards, focusReject = fals
 
         {canTransition(request, "claim", agent).ok ? (
           <div className="space-y-3">
-            <ActionButton action={claimRequestAction.bind(null, request.id)} label="Chấp nhận" className={pillPrimary} />
+            <ClaimForm
+              key={`claim-${focusClaim}`}
+              action={claimRequestAction.bind(null, request.id)}
+              monthlyPrice={request.monthlyPrice}
+              label="Chấp nhận"
+              autoFocus={focusClaim}
+            />
             <ReasonForm
               key={String(focusReject)}
               action={rejectRequestAction.bind(null, request.id)}
