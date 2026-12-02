@@ -78,6 +78,7 @@ The Agent writes down the commission agreed for a home when claiming its Propert
 - The amount is in VND and entered by the Agent; no one approves it. It may be left empty when claiming and filled in or changed later.
 - Only the assigned Agent sees it. Hosts, Clients, other Agents and public pages never do.
 - A commission is **expected** until the Agent marks it as received, which needs an amount and an `approved` request. The date is recorded, and the amount is locked; undoing the mark unlocks it.
+- Received commissions can be viewed by month (Vietnam time): this month (default), last month, each of the last 12 months and any older month with a commission, or all. Expected ones have no month and always show.
 - Rejected and cancelled requests do not count.
 - It is a private record only: RentHub does not collect or pay commissions. One commission per Property Request.
 

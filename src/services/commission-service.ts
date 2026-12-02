@@ -30,9 +30,7 @@ export function listCommissions(actor: Actor) {
       amount: propertyRequests.commissionAmount,
       receivedAt: propertyRequests.commissionReceivedAt,
       // Months in Vietnam time, whatever the server's time zone.
-      receivedThisMonth: sql<boolean>`coalesce(
-        date_trunc('month', ${propertyRequests.commissionReceivedAt} at time zone 'Asia/Ho_Chi_Minh')
-          = date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh'), false)`,
+      receivedMonth: sql<string | null>`to_char(${propertyRequests.commissionReceivedAt} at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM')`,
     })
     .from(propertyRequests)
     .leftJoin(listings, eq(listings.propertyRequestId, propertyRequests.id))
