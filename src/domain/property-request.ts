@@ -16,7 +16,7 @@ export const TRANSITIONS: Record<RequestAction, Rule> = {
   claim:           { from: ["pending"], to: "accepted", by: "agent" },
   request_changes: { from: ["accepted"], to: "needs_changes", by: "agent" },
   approve:         { from: ["accepted"], to: "approved", by: "agent" },
-  reject:          { from: ["accepted"], to: "rejected", by: "agent" },
+  reject:          { from: ["pending", "accepted"], to: "rejected", by: "agent" },
   resubmit:        { from: ["needs_changes"], to: "accepted", by: "host" }, // same Agent stays assigned
   cancel:          { from: ["pending", "accepted", "needs_changes"], to: "cancelled", by: "host" },
 };
@@ -35,8 +35,9 @@ function isAllowedActor(req: RequestState, action: RequestAction, actor: Actor):
   const rule = TRANSITIONS[action];
   if (actor.role !== rule.by) return false;
   if (rule.by === "host") return req.hostId === actor.id;
-  // Agent: anyone may claim an unassigned request; only the assigned Agent reviews it.
+  // Agent: anyone may claim or reject an unassigned request; only the assigned Agent reviews it after that.
   if (action === "claim") return req.assignedAgentId === null;
+  if (action === "reject" && req.assignedAgentId === null) return true;
   return req.assignedAgentId === actor.id;
 }
 

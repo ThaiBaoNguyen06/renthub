@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEditListing, canTransitionListing, missingForPublish, type PublishInput } from "@/domain/listing";
+import { canEditListing, canEditPhotos, canTransitionListing, missingForPublish, type PublishInput } from "@/domain/listing";
 import { idSuffix, listingSlug, slugify } from "@/lib/slug";
 import { listingSchema } from "@/validators/listing";
 
@@ -29,10 +29,9 @@ describe("listing transitions", () => {
     expect(canTransitionListing("archived", "reopen")).toEqual({ ok: true, to: "draft" });
     expect(canTransitionListing("published", "reopen")).toMatchObject({ ok: false });
   });
-  it("edits only in draft", () => {
-    expect(canEditListing("draft")).toBe(true);
-    expect(canEditListing("published")).toBe(false);
-    expect(canEditListing("archived")).toBe(false);
+  it("edits content in draft and published, photos only in draft", () => {
+    expect(["draft", "published", "archived"].map((s) => canEditListing(s as "draft"))).toEqual([true, true, false]);
+    expect(["draft", "published", "archived"].map((s) => canEditPhotos(s as "draft"))).toEqual([true, false, false]);
   });
 });
 

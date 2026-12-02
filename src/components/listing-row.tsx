@@ -5,9 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_LOCALE, getMessages, type Locale } from "@/lib/i18n/messages";
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
-/** A titled horizontal carousel. Children are the cards. */
+/** A titled horizontal carousel. Children are the cards. Without `href` the title is plain text. */
 export function ListingRow({ title, href, locale = DEFAULT_LOCALE, children }: {
-  title: string; href: string; locale?: Locale; children: React.ReactNode;
+  title: string; href?: string; locale?: Locale; children: React.ReactNode;
 }) {
   const t = getMessages(locale).row;
   const scroller = useRef<HTMLDivElement>(null);
@@ -38,12 +38,12 @@ export function ListingRow({ title, href, locale = DEFAULT_LOCALE, children }: {
     <section className="py-6">
       <div className="mb-4 flex items-center justify-between gap-4">
         <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
-          <Link href={href} className="group inline-flex items-center gap-2 rounded-lg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+          {href ? <Link href={href} className="group inline-flex items-center gap-2 rounded-lg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
             {title}
             <span className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 transition-colors group-hover:bg-slate-200">
               <ArrowRightIcon />
             </span>
-          </Link>
+          </Link> : title}
         </h2>
         <div className="hidden gap-2 sm:flex">
           <NavButton label={t.prev(title)} disabled={!canPrev} onClick={() => scrollBy(-1)}>

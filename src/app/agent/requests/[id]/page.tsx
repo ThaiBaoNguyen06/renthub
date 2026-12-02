@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/action-button";
-import { DashboardShell } from "@/components/dashboard-shell";
 import { ReasonBanner, RequestFacts, RequestHistory } from "@/components/request-details";
 import { RequestStatusBadge } from "@/components/request-status-badge";
 import { canTransition } from "@/domain/property-request";
 import { requireRole } from "@/lib/auth";
 import { findListingIdForRequest } from "@/services/listing-service";
 import { getRequestForAgent } from "@/services/property-request-service";
+import { AgentShell } from "../../_components/agent-shell";
 import { createListingAction } from "../../listings/actions";
 import { requestIdSchema } from "@/validators/property-request";
 import {
@@ -24,9 +24,9 @@ export const metadata: Metadata = { title: "Xem xét hồ sơ", robots: { index:
 
 export default function AgentRequestPage({ params }: PageProps<"/agent/requests/[id]">) {
   return (
-    <DashboardShell title="Xem xét hồ sơ">
+    <AgentShell title="Xem xét hồ sơ" active="requests">
       <AgentRequest params={params} />
-    </DashboardShell>
+    </AgentShell>
   );
 }
 
@@ -48,7 +48,7 @@ async function AgentRequest({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="mt-4">
-      <Link href="/agent" className="text-sm text-ink-muted hover:text-ink">← Về khu vực môi giới</Link>
+      <Link href="/agent/requests" className="text-sm text-ink-muted hover:text-ink">← Tất cả hồ sơ</Link>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <h2 className="text-xl font-semibold">{request.title}</h2>
@@ -62,10 +62,18 @@ async function AgentRequest({ params }: { params: Promise<{ id: string }> }) {
       />
 
       {can.claim && (
-        <div className="mt-6 flex items-center gap-3">
-          <ActionButton action={claimRequestAction.bind(null, request.id)} label="Nhận hồ sơ này" variant="primary" />
-          <p className="text-sm text-ink-muted">Sau khi nhận, bạn sẽ thấy liên hệ của chủ nhà.</p>
-        </div>
+        <section className="mt-6 max-w-2xl space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <ActionButton action={claimRequestAction.bind(null, request.id)} label="Chấp nhận hồ sơ" variant="primary" />
+            <p className="text-sm text-ink-muted">Bạn sẽ phụ trách hồ sơ này và thấy liên hệ của chủ nhà.</p>
+          </div>
+          <ReasonForm
+            action={rejectRequestAction.bind(null, request.id)}
+            label="Không chấp nhận"
+            placeholder="Lý do (chủ nhà sẽ thấy). Hồ sơ sẽ đóng với mọi môi giới."
+            danger
+          />
+        </section>
       )}
 
       {can.review && (

@@ -52,6 +52,9 @@ export const listingSchema = propertyRequestSchema
   })
   .extend(rentalTermsSchema.shape);
 
+/** Price page: one field, same rules as the full form. */
+export const listingPriceSchema = listingSchema.pick({ monthlyPrice: true });
+
 export type ListingInput = z.infer<typeof listingSchema>;
 
 /** The browser asks for an upload URL with the (already compressed) file's type and size. */

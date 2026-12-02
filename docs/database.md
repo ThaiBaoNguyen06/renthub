@@ -87,7 +87,7 @@ Seed data (inserted by a migration): **Tân Thuận, Phú Thuận, Tân Mỹ, T�
 |---|---|---|
 | `id` | uuid PK | |
 | `host_id` | uuid not null → `users.id` | Set by the server from the session |
-| `assigned_agent_id` | uuid → `users.id` | Null while `pending`; set when an Agent claims it |
+| `assigned_agent_id` | uuid → `users.id` | Null while `pending`; set when an Agent claims it or rejects it directly |
 | `status` | `property_request_status` not null, default `pending` | Changed only through the transition service |
 | `property_type` | `property_type` not null | |
 | `title` | varchar(160) not null | |
@@ -217,6 +217,7 @@ One atomic `INSERT … ON CONFLICT (key) DO UPDATE` per attempt: the count resta
 | Host only sees own requests | Every query filters `host_id = session user` |
 | Owner / agent / status not settable by users | Service never reads these from the request body; zod input schemas exclude them |
 | Only one Agent can claim | `UPDATE property_requests SET status='accepted', assigned_agent_id=$me WHERE id=$id AND status='pending' AND assigned_agent_id IS NULL` — 0 rows updated = someone else won |
+| Only one Agent can act on a `pending` request | Direct reject uses the same condition: `SET status='rejected', assigned_agent_id=$me WHERE id=$id AND status='pending' AND assigned_agent_id IS NULL` |
 | Only the assigned Agent reviews | Update condition includes `assigned_agent_id = $me` |
 | Valid transitions only | One transition map in `services/`; update condition includes the expected current status |
 | Reason required for changes/reject | Service check + CHECK constraint on history |

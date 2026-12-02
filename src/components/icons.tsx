@@ -55,6 +55,17 @@ export const ShieldCheckIcon = ({ className = "h-6 w-6" }: IconProps) => (
   <svg {...base} className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></svg>
 );
 
+// Agent workspace tabs
+export const FileIcon = ({ className = "h-6 w-6" }: IconProps) => (
+  <svg {...base} className={className}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h5" /></svg>
+);
+export const ChartIcon = ({ className = "h-6 w-6" }: IconProps) => (
+  <svg {...base} className={className}><path d="M4 20h16M7 16v-5M12 16V6M17 16V9" /></svg>
+);
+export const MessageIcon = ({ className = "h-6 w-6" }: IconProps) => (
+  <svg {...base} className={className}><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M8 8h8M8 12h5" /></svg>
+);
+
 // Category icons
 export const GridIcon = ({ className = "h-6 w-6" }: IconProps) => (
   <svg {...base} className={className}><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>

@@ -61,13 +61,13 @@ test("guests are sent to login", async ({ page }) => {
 test("two agents claim at once: only one wins", async ({ browser }) => {
   const [a1, a2] = await Promise.all([loginAs(browser, "agent1@renthub.test"), loginAs(browser, "agent2@renthub.test")]);
   await Promise.all([a1.goto(`/agent/requests/${requestId}`), a2.goto(`/agent/requests/${requestId}`)]);
-  await expect(a2.getByRole("button", { name: "Nhận hồ sơ này" })).toBeVisible(); // agent 2's page is now stale
+  await expect(a2.getByRole("button", { name: "Chấp nhận hồ sơ" })).toBeVisible(); // agent 2's page is now stale
 
-  await a1.getByRole("button", { name: "Nhận hồ sơ này" }).click();
+  await a1.getByRole("button", { name: "Chấp nhận hồ sơ" }).click();
   await expect(a1.getByRole("button", { name: "Duyệt hồ sơ" })).toBeVisible();
 
-  await a2.getByRole("button", { name: "Nhận hồ sơ này" }).click();
-  await expect(a2.getByRole("alert").filter({ hasText: /\S/ })).toContainText("Hồ sơ đã được môi giới khác nhận");
+  await a2.getByRole("button", { name: "Chấp nhận hồ sơ" }).click();
+  await expect(a2.getByRole("alert").filter({ hasText: /\S/ })).toContainText("Hồ sơ đã được môi giới khác xử lý");
 
   // Now it is agent 1's: agent 2 cannot even open it, and the private address stays hidden.
   await a2.goto(`/agent/requests/${requestId}`);

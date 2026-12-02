@@ -316,7 +316,7 @@ Large files never pass through Vercel functions (body size limits, cost).
 
 ### Cache invalidation
 
-Any action that changes public data calls `updateTag` for `listings` (home, search, ward pages, similar, sitemap) and `listing:{id}`. Only status changes (publish / archive / reopen) qualify: edits and photo changes are allowed on drafts only, which are never public. Tag names live in `src/lib/cache-tags.ts`.
+Any action that changes public data calls `updateTag` for `listings` (home, search, ward pages, similar, sitemap) and `listing:{id}`. Status changes (publish / archive / reopen) and content or price edits on a `published` listing qualify. Draft edits and photo changes (drafts only) do not, because drafts are never public. Tag names live in `src/lib/cache-tags.ts`.
 
 ## 8. Error handling and observability
 

@@ -84,6 +84,8 @@ gantt
 - [x] Queue page: `pending` requests
 - [x] Claim with conditional update; conflict message if already claimed
 - [x] My requests: request changes (reason required), approve, reject (reason required)
+- [x] Reject a `pending` request without claiming it first (spec §3, added 2026-12-02)
+- [x] Agent workspace in the homepage style: overview, requests, prices; edit published listings and prices in place (spec §4, 2026-12-02)
 - [x] Host resubmit → back to `accepted` with the same Agent
 - [x] Internal agent notes
 - [ ] Tests: two agents claim at once → exactly one wins; non-assigned agent cannot review (verified by a manual HTTP script incl. 8 concurrent claims; automate later)

@@ -12,13 +12,14 @@ const STYLES = {
 };
 
 /** One button that runs a Server Action and shows its error message. */
-export function ActionButton({ action, label, variant = "plain", confirmText }: {
+export function ActionButton({ action, label, variant = "plain", confirmText, className }: {
   action: BoundAction; label: string; variant?: keyof typeof STYLES; confirmText?: string;
+  className?: string; // replaces the variant's look
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   return (
     <form action={formAction} onSubmit={(e) => { if (confirmText && !confirm(confirmText)) e.preventDefault(); }}>
-      <button disabled={pending} className={STYLES[variant]}>{pending ? "Đang xử lý..." : label}</button>
+      <button disabled={pending} className={className ?? STYLES[variant]}>{pending ? "Đang xử lý..." : label}</button>
       {state.message && <p role="alert" className="mt-1 text-sm text-red-600">{state.message}</p>}
     </form>
   );

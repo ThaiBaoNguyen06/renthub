@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
-import { propertyRequests, propertyRequestStatusHistory, users, wards } from "@/db/schema";
+import { listingImages, listings, propertyRequests, propertyRequestStatusHistory, users, wards } from "@/db/schema";
 import {
   canEdit,
   canTransition,
@@ -11,6 +11,8 @@ import {
 } from "@/domain/property-request";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import type { PropertyRequestInput } from "@/validators/property-request";
+
+const TAKEN_MESSAGE = "Hồ sơ đã được môi giới khác xử lý";
 
 const TRANSITION_ERRORS = {
   FORBIDDEN: () => new ForbiddenError(),
@@ -42,7 +44,7 @@ async function loadState(requestId: string, actor: Actor, action?: RequestAction
   if (actor.role === "host" && row.hostId !== actor.id) throw notFound();
   if (actor.role === "agent" && row.assignedAgentId !== null && row.assignedAgentId !== actor.id) {
     // The agent just saw it in the queue; tell them plainly that someone was faster.
-    if (action === "claim") throw new ConflictError("Hồ sơ đã được môi giới khác nhận");
+    if (action === "claim" || action === "reject") throw new ConflictError(TAKEN_MESSAGE);
     throw notFound();
   }
   if (actor.role !== "host" && actor.role !== "agent") throw new ForbiddenError();
@@ -97,10 +99,13 @@ async function transition(actor: Actor, requestId: string, action: RequestAction
   const check = canTransition(state, action, actor, reason);
   if (!check.ok) throw TRANSITION_ERRORS[check.error]();
 
+  // Claiming, or rejecting straight from the queue, makes this Agent the assigned one (spec §3).
+  const takes = actor.role === "agent" && state.assignedAgentId === null;
+
   // Who may write is part of the WHERE: safe even if two people act at the same time.
   const who: SQL =
     actor.role === "host" ? eq(propertyRequests.hostId, actor.id)
-    : action === "claim" ? isNull(propertyRequests.assignedAgentId)
+    : takes ? isNull(propertyRequests.assignedAgentId)
     : eq(propertyRequests.assignedAgentId, actor.id);
 
   await db.transaction(async (tx) => {
@@ -108,14 +113,14 @@ async function transition(actor: Actor, requestId: string, action: RequestAction
       .update(propertyRequests)
       .set({
         status: check.to,
-        ...(action === "claim" && { assignedAgentId: actor.id }),
+        ...(takes && { assignedAgentId: actor.id }),
         ...(action === "resubmit" && { submittedAt: sql`now()` }),
       })
       .where(and(eq(propertyRequests.id, requestId), eq(propertyRequests.status, state.status), who))
       .returning({ id: propertyRequests.id });
 
     if (updated.length === 0) {
-      throw new ConflictError(action === "claim" ? "Hồ sơ đã được môi giới khác nhận" : undefined);
+      throw new ConflictError(takes ? TAKEN_MESSAGE : undefined);
     }
 
     await tx.insert(propertyRequestStatusHistory).values({
@@ -179,7 +184,9 @@ const summaryColumns = {
   status: propertyRequests.status,
   propertyType: propertyRequests.propertyType,
   monthlyPrice: propertyRequests.monthlyPrice,
-  wardName: wards.name,
+  areaSqm: propertyRequests.areaSqm,
+  bedrooms: propertyRequests.bedrooms,
+  wardId: propertyRequests.wardId,
   submittedAt: propertyRequests.submittedAt,
 };
 
@@ -189,18 +196,32 @@ export function listQueue(actor: Actor) {
   return db
     .select(summaryColumns)
     .from(propertyRequests)
-    .innerJoin(wards, eq(wards.id, propertyRequests.wardId))
     .where(and(eq(propertyRequests.status, "pending"), isNull(propertyRequests.assignedAgentId)))
     .orderBy(asc(propertyRequests.submittedAt));
 }
 
-/** Requests assigned to this Agent, most recently changed first. */
+/** Requests assigned to this Agent with their listing (if any), most recently changed first. */
 export function listAssigned(actor: Actor) {
   assertAgent(actor);
   return db
-    .select(summaryColumns)
+    .select({
+      ...summaryColumns,
+      listing: {
+        status: listings.status,
+        title: listings.title,
+        propertyType: listings.propertyType,
+        monthlyPrice: listings.monthlyPrice,
+        areaSqm: listings.areaSqm,
+        bedrooms: listings.bedrooms,
+        wardId: listings.wardId,
+      },
+      coverPath: sql<string | null>`(
+        select ${listingImages.storagePath} from ${listingImages}
+        where ${listingImages.listingId} = ${listings.id}
+        order by ${listingImages.sortOrder} limit 1)`,
+    })
     .from(propertyRequests)
-    .innerJoin(wards, eq(wards.id, propertyRequests.wardId))
+    .leftJoin(listings, eq(listings.propertyRequestId, propertyRequests.id))
     .where(eq(propertyRequests.assignedAgentId, actor.id))
     .orderBy(desc(propertyRequests.updatedAt));
 }

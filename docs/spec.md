@@ -39,7 +39,7 @@ Approving a request does **not** mean publishing a listing. The Property Request
 
 | Status | Meaning and next actions |
 |---|---|
-| `pending` | No Agent has claimed it. Agent claims → `accepted`. Host can edit or cancel. |
+| `pending` | No Agent has claimed it. Agent claims → `accepted`, or rejects it directly → `rejected`. Host can edit or cancel. |
 | `accepted` | An Agent is assigned. Agent requests changes → `needs_changes`; approves → `approved`; rejects → `rejected`. Host can cancel. |
 | `needs_changes` | Host edits and resubmits → `accepted`, or cancels → `cancelled`. The assigned Agent stays the same. |
 | `approved` | Approved. The Agent may create a draft Listing. |
@@ -47,6 +47,8 @@ Approving a request does **not** mean publishing a listing. The Property Request
 | `cancelled` | Cancelled by the Host; final. |
 
 ```
+pending ──reject (without claiming)──▶ rejected
+
 pending ──claim──▶ accepted ──approve──▶ approved
    │                 │  ▲  └──reject──▶ rejected
    │                 │  │
@@ -63,8 +65,9 @@ pending ──claim──▶ accepted ──approve──▶ approved
 - A Host can only edit content while the status is `pending` or `needs_changes`.
 - A Host can cancel while the status is `pending`, `accepted` or `needs_changes`. Final statuses cannot be cancelled.
 - Only the Agent who claimed a request can review it.
+- Any Agent can reject a `pending` request without claiming it first (added 2026-12-02, confirmed by the project owner). The rejection is final for all Agents, and the Agent who rejected it is recorded as the assigned Agent.
 - Requesting changes and rejecting both require a reason.
-- If two Agents claim the same request, only one succeeds.
+- If two Agents act on the same `pending` request (claim or reject), only one succeeds.
 - The backend controls the owner, assigned Agent and status; users must not be able to set these fields through content data.
 - Store a status change history: who made the change, when, and the reason.
 
@@ -78,6 +81,7 @@ An `archived` listing can go back to `draft` to be edited and republished.
 - The assigned Agent creates and manages the Listing.
 - The Listing stores its own public content: title, description, price, location and photos. Internal notes are never made public.
 - A Listing may also store rental terms (deposit in months, minimum lease in months, furnishing, available-from date) and a list of amenities (added 2026-12-02, confirmed by the project owner). All are optional, and none is required to publish.
+- The managing Agent can edit a Listing's content (title, price, size, rooms, description, rental terms, amenities) while it is `draft` or `published` (changed 2026-12-02, confirmed by the project owner). Saving a `published` Listing updates the public page immediately. Photos can only be changed in `draft`. The Host's original Property Request is never changed by these edits.
 - A Listing can only be published when all required fields are filled and it has at least one photo.
 - Only `published` listings appear on the marketplace; a listing is taken down by archiving it.
 

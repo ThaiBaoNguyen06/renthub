@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { DashboardShell } from "@/components/dashboard-shell";
 import { ListingStatusBadge } from "@/components/listing-status-badge";
 import { requireRole } from "@/lib/auth";
 import { formatDate, formatPriceVnd } from "@/lib/format";
 import { listingImageUrl } from "@/lib/image-url";
 import { listMyListings } from "@/services/listing-service";
+import { AgentShell } from "../_components/agent-shell";
 
 export const metadata: Metadata = { title: "Tin đăng của tôi", robots: { index: false } };
 
 export default function AgentListingsPage() {
   return (
-    <DashboardShell title="Tin đăng của tôi">
+    <AgentShell title="Tin đăng của tôi" active="listings">
       <MyListings />
-    </DashboardShell>
+    </AgentShell>
   );
 }
 
@@ -24,8 +24,7 @@ async function MyListings() {
 
   return (
     <div className="mt-4">
-      <Link href="/agent" className="text-sm text-ink-muted hover:text-ink">← Về khu vực môi giới</Link>
-      <p className="mt-3 text-sm text-ink-muted">Tin đăng được tạo từ hồ sơ đã duyệt. Mở một hồ sơ đã duyệt để tạo tin mới.</p>
+      <p className="text-sm text-ink-muted">Tin đăng được tạo từ hồ sơ đã duyệt. Mở một hồ sơ đã duyệt để tạo tin mới.</p>
 
       {listings.length === 0 ? (
         <p className="mt-6 rounded border border-dashed border-line p-6 text-center text-sm text-ink-muted">Bạn chưa có tin đăng nào.</p>

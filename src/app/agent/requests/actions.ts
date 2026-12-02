@@ -80,5 +80,6 @@ export async function saveAgentNotesAction(requestId: string, _prev: FormState, 
   } catch (e) {
     return { error: toUserMessage(e) };
   }
+  refresh(); // the form resets to its default value after saving: it must be the new text
   return { success: "Đã lưu ghi chú" };
 }

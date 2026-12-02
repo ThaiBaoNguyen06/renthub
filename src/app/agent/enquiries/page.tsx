@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
-import { DashboardShell } from "@/components/dashboard-shell";
 import { EnquiryStatusBadge } from "@/components/enquiry-status-badge";
 import { nextEnquiryAction, type EnquiryStatus } from "@/domain/enquiry";
 import { requireRole } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { ENQUIRY_STATUS_LABEL } from "@/lib/labels";
 import { countAgentEnquiries, listAgentEnquiries } from "@/services/enquiry-service";
+import { AgentShell } from "../_components/agent-shell";
 import { changeEnquiryStatusAction } from "./actions";
 
 export const metadata: Metadata = { title: "Yêu cầu liên hệ", robots: { index: false } };
@@ -19,9 +19,9 @@ type Props = PageProps<"/agent/enquiries">;
 
 export default function AgentEnquiriesPage({ searchParams }: Props) {
   return (
-    <DashboardShell title="Yêu cầu liên hệ">
+    <AgentShell title="Yêu cầu liên hệ" active="enquiries">
       <Inbox searchParams={searchParams} />
-    </DashboardShell>
+    </AgentShell>
   );
 }
 
@@ -36,10 +36,6 @@ async function Inbox({ searchParams }: Pick<Props, "searchParams">) {
 
   return (
     <>
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <Link href="/agent" className="text-sm text-ink-muted hover:text-ink">← Khu vực môi giới</Link>
-      </div>
-
       <nav aria-label="Lọc theo trạng thái" className="mt-4 flex flex-wrap gap-2">
         <Tab href="/agent/enquiries" active={!status} label={`Tất cả (${total})`} />
         {STATUSES.map((s) => (

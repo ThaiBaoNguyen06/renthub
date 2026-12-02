@@ -40,7 +40,7 @@ test("spec §6: request → review → listing → enquiry", async ({ browser })
   const agent = await loginAs(browser, "agent1@renthub.test");
   await test.step("agent claims and requests changes", async () => {
     await agent.goto(`/agent/requests/${requestId}`);
-    await agent.getByRole("button", { name: "Nhận hồ sơ này" }).click();
+    await agent.getByRole("button", { name: "Chấp nhận hồ sơ" }).click();
     await expect(agent.getByRole("button", { name: "Duyệt hồ sơ" })).toBeVisible();
     await agent.getByLabel("Yêu cầu chỉnh sửa").fill("Vui lòng bổ sung hướng nhà vào tiêu đề.");
     await agent.getByRole("button", { name: "Yêu cầu chỉnh sửa" }).click();

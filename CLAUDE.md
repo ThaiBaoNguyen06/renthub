@@ -60,7 +60,7 @@ Use the role names from the spec: `host`, `agent`, `client`, plus `admin`.
 ## Core entities and statuses
 
 **Property Request** (submitted by a Host for Agent review):
-`pending → accepted → needs_changes | approved | rejected`; Host cancels → `cancelled`.
+`pending → accepted → needs_changes | approved | rejected`; an Agent may also reject directly from `pending`; Host cancels → `cancelled`.
 
 **Listing** (managed by an Agent, separate from the Property Request):
 `draft → published → archived` (archived can go back to draft).
@@ -75,7 +75,7 @@ Full transition tables and conditions: see the spec.
 - Users only see and act on their own data (Host: own requests; Client: own enquiries; Agent: requests/listings assigned to them).
 - Owner, assigned Agent and status are **set by the server**, never taken from the client payload.
 - Every status change goes through one transition check that rejects invalid transitions.
-- Two Agents claiming the same request: only one succeeds (conditional update in the DB, e.g. `WHERE status = 'pending'`).
+- Two Agents claiming or rejecting the same `pending` request: only one succeeds (conditional update in the DB, e.g. `WHERE status = 'pending'`).
 - Requesting changes and rejecting both require a reason.
 - Record status history: who, when, and why.
 - A Listing can only be created from an `approved` Property Request; max one Listing per request; publishing requires all required fields and at least one photo.

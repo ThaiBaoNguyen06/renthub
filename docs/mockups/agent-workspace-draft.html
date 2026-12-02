@@ -1,0 +1,431 @@
+<title>Không gian Agent RentHub</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: same language as the public homepage — top bar, icon tabs, pill filter bar, then horizontal rows that scroll left → right */
+:root{
+  --bg:#ffffff; --soft:#f7f9fa; --sunken:#f1f5f9; --line:#e2e8f0; --ink:#0f172a; --muted:#475569; --faint:#64748b;
+  --brand:#0f766e; --brand-hover:#115e59; --brand-soft:#e6f4f1; --on-brand:#ffffff; --pill-shadow:0 3px 12px rgba(15,23,42,.10);
+  --ok:#15803d; --ok-bg:#e8f5ec; --warn:#a15c07; --warn-bg:#fdf3e1; --bad:#b42318; --bad-bg:#fdecea; --info:#1d4ed8; --info-bg:#e8effd;
+  --them:#eef2f1; --me:#0f766e;
+  --font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+/* Single light theme on purpose: white + RentHub teal, same as the public homepage */
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.draft{background:var(--brand-soft);color:var(--brand);font-size:12.5px;text-align:center;padding-block:6px}
+header.top{border-bottom:1px solid var(--line);background:var(--bg)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px 4px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;color:var(--brand);letter-spacing:-.01em}
+.logo span.mark{width:36px;height:36px;border-radius:11px;background:var(--brand);display:grid;place-items:center;color:var(--on-brand)}
+.logo small{font-size:11px;font-weight:600;background:var(--brand-soft);color:var(--brand);border-radius:999px;padding:2px 8px;margin-left:2px}
+.me{display:flex;align-items:center;gap:8px}
+.me .name{font-weight:600;font-size:13px}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.round{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center}
+.round:hover{background:var(--sunken)}
+nav.cats{display:flex;justify-content:center;gap:clamp(12px,3vw,36px);overflow-x:auto;scrollbar-width:none;padding-top:6px}
+.cat{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px 10px;color:var(--faint);font-size:12.5px;font-weight:500;border-bottom:2px solid transparent;position:relative;white-space:nowrap}
+.cat svg{width:22px;height:22px}
+.cat:hover{color:var(--ink)}
+.cat[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+.cat .n{position:absolute;top:0;right:-10px;min-width:17px;height:17px;border-radius:9px;background:#e11d48;color:#fff;font-size:10px;font-weight:600;display:grid;place-items:center;padding:0 4px}
+.searchband{background:var(--soft);border-bottom:1px solid var(--line);padding-block:20px}
+.pillbar{max-width:640px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:999px;box-shadow:var(--pill-shadow);display:flex;align-items:center;padding:6px 6px 6px 8px}
+.seg{flex:1;min-width:0;padding:4px 16px;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.seg:last-of-type{border-right:0}
+.seg label{font-size:11px;font-weight:600}
+.seg select,.seg input{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:0;outline:none;width:100%;appearance:none}
+.go{border:0;background:var(--brand);color:var(--on-brand);border-radius:999px;padding:10px 18px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.go:hover{background:var(--brand-hover)}
+main{padding-block:24px 48px;display:flex;flex-direction:column;gap:36px}
+.rowh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.rowh h2{margin:0;font-size:21px;font-weight:600;display:flex;align-items:center;gap:10px;text-wrap:balance}
+.rowh h2 .cnt{font-size:13px;font-weight:500;color:var(--faint)}
+.arrows{display:flex;gap:8px}
+.arrows button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--faint);display:grid;place-items:center}
+.arrows button:hover{color:var(--ink);box-shadow:var(--pill-shadow)}
+.track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px;scroll-behavior:smooth}
+.track::-webkit-scrollbar{display:none}
+@media (prefers-reduced-motion:reduce){.track{scroll-behavior:auto}}
+.card{flex:0 0 220px;scroll-snap-align:start;border:0;background:none;text-align:left;padding:0;display:flex;flex-direction:column;gap:2px}
+.ph{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;display:grid;place-items:center;margin-bottom:8px}
+.ph svg.house,.detail .big svg.house{width:42%;opacity:.55}
+.ph .chip{position:absolute;top:10px;left:10px;background:#fff;color:#0f172a;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.ph .id{position:absolute;bottom:10px;right:10px;background:rgba(15,23,42,.65);color:#fff;border-radius:6px;padding:2px 7px;font-size:11px;font-variant-numeric:tabular-nums}
+.card:hover .ph{filter:brightness(.96)}
+.card[aria-pressed="true"] .ph{outline:3px solid var(--brand);outline-offset:2px}
+.card .t{font-weight:600;font-size:13.5px}
+.card .s{color:var(--faint);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .f{color:var(--muted);font-size:12px;display:flex;gap:10px}
+.card .p{font-size:13.5px;margin-top:2px}.card .p b{font-weight:600}
+.kpis{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none}
+.kpi{flex:1 0 170px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;background:var(--bg)}
+.kpi .l{color:var(--faint);font-size:12.5px}
+.kpi .v{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi .d{font-size:12px;color:var(--muted)}
+.kpi.hot{border-color:var(--brand);background:var(--brand-soft)}.kpi.hot .l,.kpi.hot .d{color:var(--brand)}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.people{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;padding:4px 2px}
+.person{flex:none;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:76px;text-align:center;padding:0}
+.person .avatar{width:64px;height:64px;font-size:18px;position:relative}
+.person[aria-pressed="true"] .avatar{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--brand)}
+.person .nm{font-size:12px;font-weight:500;line-height:1.3;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person .rl{font-size:11px;color:var(--faint)}
+.online{position:absolute;right:2px;bottom:2px;width:14px;height:14px;border-radius:50%;background:var(--ok);border:2.5px solid var(--bg)}
+.unread{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;border-radius:10px;background:#e11d48;color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px;border:2px solid var(--bg)}
+.detail{border:1px solid var(--line);border-radius:20px;padding:20px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,1fr);gap:24px;box-shadow:var(--pill-shadow)}
+.detail .big{aspect-ratio:4/3;border-radius:14px;display:grid;place-items:center;position:relative}
+.detail h3{margin:0;font-size:20px;font-weight:600;line-height:1.3;text-wrap:balance}
+.facts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.fact{background:var(--soft);border-radius:12px;padding:8px 12px;font-size:12px;color:var(--faint);display:flex;flex-direction:column}
+.fact b{color:var(--ink);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.private{border:1px dashed var(--warn);background:var(--warn-bg);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--warn)}
+.private b{display:block;color:var(--ink);font-weight:500;font-size:13px;margin-top:2px}
+.tl{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+.tl li{display:grid;grid-template-columns:10px 1fr;gap:8px}.tl li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--brand);margin-top:6px}
+.tl small{display:block;color:var(--faint)}
+.h4{font-size:11.5px;font-weight:600;color:var(--faint);letter-spacing:.05em;text-transform:uppercase;margin:0 0 6px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px}
+.btn:hover{background:var(--sunken)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}.btn.primary:hover{background:var(--brand-hover)}
+.ladder{position:relative;height:150px;border-radius:16px;background:var(--soft);padding:0 20px}
+.ladder .axis{position:absolute;left:20px;right:20px;bottom:34px;height:2px;background:var(--line)}
+.ladder .tick{position:absolute;bottom:12px;font-size:11px;color:var(--faint);transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.ladder .dot{position:absolute;bottom:28px;transform:translateX(-50%);border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px}
+.ladder .dot i{width:14px;height:14px;border-radius:50%;background:var(--brand);border:2px solid var(--bg);box-shadow:var(--pill-shadow)}
+.ladder .dot span{font-size:11px;font-weight:600;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.ladder .dot[aria-pressed="true"] i{background:var(--warn);transform:scale(1.25)}
+.chatwrap{border:1px solid var(--line);border-radius:20px;display:grid;grid-template-columns:minmax(0,1fr) 300px;overflow:hidden;box-shadow:var(--pill-shadow);min-height:520px}
+.chathead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.thread{display:flex;flex-direction:column;min-width:0}
+.chat{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:3px;max-height:440px}
+.day{align-self:center;font-size:11.5px;color:var(--faint);margin:10px 0 6px}
+.ctx{align-self:center;display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:6px 12px 6px 6px;font-size:12.5px;margin-bottom:6px;max-width:100%}
+.ctx .sw{width:40px;height:40px;border-radius:9px;flex:none}
+.msg{max-width:min(70%,480px);padding:8px 13px;border-radius:18px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.msg.them{align-self:flex-start;background:var(--them);border-bottom-left-radius:6px}
+.msg.me{align-self:flex-end;background:var(--me);color:#fff;border-bottom-right-radius:6px}
+.seen{align-self:flex-end;font-size:11px;color:var(--faint)}
+.typing{align-self:flex-start;background:var(--them);border-radius:18px;padding:10px 14px;display:flex;gap:4px;margin-top:6px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--faint);animation:b 1.2s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{opacity:.3}30%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.typing i{animation:none}}
+.quick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 14px 8px}
+.quick button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--muted)}
+.composer{display:flex;gap:6px;align-items:center;border-top:1px solid var(--line);padding:10px 12px}
+.composer input{flex:1;min-width:0;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--soft);padding:0 16px;color:var(--ink);font:inherit}
+.ib{width:40px;height:40px;border-radius:50%;border:0;background:none;color:var(--brand);display:grid;place-items:center;flex:none}
+.ib:hover{background:var(--brand-soft)}.ib svg{width:22px;height:22px}
+.side{border-left:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:16px;background:var(--soft)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:0}.kv dt{color:var(--faint)}.kv dd{margin:0;text-align:right;font-weight:500}
+.req{flex:0 0 250px;min-width:0;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px}
+.req .card{flex:none;width:100%;min-width:0}
+.req .card .s{max-width:100%}
+#r1{padding:6px;margin:-6px;scroll-padding-left:6px}
+.req .look{color:var(--brand);font-size:12.5px;font-weight:600;margin-top:4px}
+.req .card:hover .look{text-decoration:underline}
+.decide{display:flex;gap:8px}
+.decide .btn{flex:1;padding:8px 6px;white-space:nowrap}
+.btn.no{color:var(--bad)}.btn.no:hover{background:var(--bad-bg);border-color:var(--bad)}
+.sub{margin:-6px 0 14px;color:var(--faint);font-size:13px}
+.notice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--brand-soft);color:var(--brand-hover);border-radius:14px;padding:10px 16px;margin-bottom:14px;font-weight:500}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:24px;color:var(--faint);text-align:center}
+.reason{display:flex;flex-direction:column;gap:8px}
+.reason label{font-weight:600;font-size:13px}
+.reason textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;color:var(--ink);background:var(--bg);resize:vertical}
+.reason .err{color:var(--bad);font-size:12.5px;margin:0}
+.track + .detail{margin-top:26px}
+@media (max-width:980px){.detail{grid-template-columns:1fr 1fr}.detail>:last-child{grid-column:1/-1}.chatwrap{grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--line)}}
+@media (max-width:640px){
+  .detail{grid-template-columns:1fr}.me .name{display:none}
+  .pillbar{border-radius:20px;flex-wrap:wrap;gap:6px;padding:8px}.seg{flex:1 1 40%;border-right:0}.go{flex:1 1 100%;justify-content:center}
+  .card{flex-basis:170px}.msg{max-width:85%}.arrows{display:none}
+}
+</style>
+
+<div class="draft">Bản nháp: dữ liệu mẫu, ảnh tin đăng được thay bằng khối màu. Bản thật dùng ảnh trong Supabase Storage.</div>
+
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <div class="logo"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>RentHub<small>Agent</small></div>
+      <div class="me">
+        <span class="name">Nguyễn Minh Anh</span>
+        <span class="avatar" style="background:var(--ink);color:var(--bg)">MA</span>
+        <button class="round" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+    </div>
+    <nav class="cats" aria-label="Menu agent" id="cats"></nav>
+  </div>
+</header>
+
+<div class="searchband"><div class="wrap" id="pillbar"></div></div>
+
+<main class="wrap" id="main"></main>
+
+<script>
+const vnd = n => n.toLocaleString("vi-VN") + " ₫";
+const tr = n => (n/1e6).toLocaleString("vi-VN",{maximumFractionDigits:1}) + " triệu";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const STATUS = {pending:["Chờ nhận","info"],accepted:["Đang xử lý","info"],needs_changes:["Cần bổ sung","warn"],approved:["Đã duyệt","ok"],rejected:["Từ chối","bad"],cancelled:["Host huỷ","bad"]};
+const LST = {none:["Chưa có tin","none"],draft:["Tin nháp","warn"],published:["Đang đăng","ok"],archived:["Đã gỡ","none"]};
+const pill = ([t,c]) => c==="none" ? `<span class="pill" style="background:var(--sunken);color:var(--muted)">${t}</span>` : `<span class="pill" style="background:var(--${c}-bg);color:var(--${c})">${t}</span>`;
+const TYPE = {apartment:"Căn hộ",house:"Nhà riêng",townhouse:"Nhà phố",villa:"Biệt thự",studio:"Studio",room:"Phòng"};
+const SW = [["#ccfbf1","#0f766e"],["#e6f4f1","#115e59"],["#d1fae5","#047857"],["#f0fdfa","#0f766e"],["#a7f3d0","#065f46"],["#e2f3ef","#134e4a"],["#99f6e4","#115e59"],["#ecfdf5","#047857"]];
+const HOUSE = `<svg class="house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>`;
+const initials = n => n.split(" ").slice(-2).map(w=>w[0]).join("");
+
+const REQ = [
+  {id:"HS-1042",title:"Căn hộ 2PN view sông Sài Gòn",type:"apartment",ward:"Tân Hưng",street:"Nguyễn Hữu Thọ",addr:"Block B, 12-08, 15 Nguyễn Hữu Thọ",price:14500000,area:72,beds:2,baths:2,status:"approved",listing:"published",views:842,enq:6,host:"Trần Thu Hà",phone:"0903 412 778",sub:"18/11",dep:2,lease:12,furn:"Đầy đủ",hostNote:"Có thể xem nhà sau 18h các ngày trong tuần.",agentNote:"Host dễ tính, chấp nhận thương lượng 500k.",hist:[["Đã đăng tin","28/11 · 10:14"],["Duyệt hồ sơ","25/11 · 16:02"],["Host gửi hồ sơ","18/11 · 21:47"]]},
+  {id:"HS-1047",title:"Studio full nội thất gần Lotte Mart",type:"studio",ward:"Tân Hưng",street:"Nguyễn Hữu Thọ",addr:"Hẻm 469 Nguyễn Hữu Thọ, phòng 302",price:7200000,area:35,beds:1,baths:1,status:"approved",listing:"published",views:615,enq:4,host:"Lê Quốc Bảo",phone:"0938 220 145",sub:"20/11",dep:1,lease:6,furn:"Đầy đủ",hostNote:"",agentNote:"Ảnh tốt, khách hỏi nhiều.",hist:[["Đã đăng tin","27/11 · 08:40"],["Host gửi hồ sơ","20/11 · 14:05"]]},
+  {id:"HS-1051",title:"Nhà riêng có sân thượng hẻm xe hơi",type:"house",ward:"Phú Thuận",street:"Lê Văn Lương",addr:"88/14 Lê Văn Lương",price:19500000,area:95,beds:3,baths:3,status:"approved",listing:"draft",views:0,enq:0,host:"Phạm Văn Đức",phone:"0912 556 301",sub:"23/11",dep:2,lease:12,furn:"Cơ bản",hostNote:"Cho nuôi thú cưng nhỏ.",agentNote:"Còn thiếu 3 ảnh phòng ngủ.",hist:[["Tạo tin nháp","30/11 · 15:20"],["Duyệt hồ sơ","29/11 · 10:00"],["Host gửi hồ sơ","23/11 · 19:33"]]},
+  {id:"HS-1055",title:"Phòng riêng gần Đại học Tôn Đức Thắng",type:"room",ward:"Tân Phong",street:"Nguyễn Văn Linh",addr:"Kiệt 12 Nguyễn Văn Linh, phòng 4",price:3800000,area:20,beds:1,baths:1,status:"needs_changes",listing:"none",views:0,enq:0,host:"Võ Thị Lan",phone:"0977 118 902",sub:"26/11",dep:1,lease:3,furn:"Không",hostNote:"",agentNote:"Yêu cầu host gửi lại ảnh WC và giấy tờ.",hist:[["Yêu cầu bổ sung","27/11 · 09:05"],["Host gửi hồ sơ","26/11 · 16:58"]]},
+  {id:"HS-1058",title:"Nhà phố 4 tầng mặt tiền kinh doanh",type:"townhouse",ward:"Tân Mỹ",street:"Huỳnh Tấn Phát",addr:"512 Huỳnh Tấn Phát",price:45000000,area:240,beds:4,baths:4,status:"accepted",listing:"none",views:0,enq:0,host:"Đặng Minh Khoa",phone:"0909 300 456",sub:"28/11",dep:3,lease:24,furn:"Cơ bản",hostNote:"Ưu tiên thuê làm văn phòng.",agentNote:"Hẹn xem nhà thứ 5.",hist:[["Nhận hồ sơ","29/11 · 08:15"],["Host gửi hồ sơ","28/11 · 20:01"]]},
+  {id:"HS-1060",title:"Căn hộ cao cấp 3PN tầng cao",type:"apartment",ward:"Phú Thuận",street:"Nguyễn Hữu Thọ",addr:"Sunrise City, tháp V5, 21-03",price:35000000,area:130,beds:3,baths:2,status:"pending",listing:"none",views:0,enq:0,host:"Hoàng Gia Linh",phone:"0988 774 120",sub:"01/12",dep:2,lease:12,furn:"Đầy đủ",hostNote:"",agentNote:"",hist:[["Host gửi hồ sơ","01/12 · 22:16"]]},
+  {id:"HS-1061",title:"Studio gần cầu Tân Thuận, giờ giấc tự do",type:"studio",ward:"Tân Thuận",street:"Trần Xuân Soạn",addr:"205 Trần Xuân Soạn, phòng 5",price:6800000,area:32,beds:1,baths:1,status:"approved",listing:"published",views:398,enq:2,host:"Ngô Thanh Tâm",phone:"0901 667 230",sub:"15/11",dep:1,lease:6,furn:"Đầy đủ",hostNote:"",agentNote:"",hist:[["Đã đăng tin","22/11 · 13:00"],["Host gửi hồ sơ","15/11 · 10:20"]]},
+  {id:"HS-1063",title:"Biệt thự sân vườn có hồ bơi Phú Mỹ Hưng",type:"villa",ward:"Tân Mỹ",street:"Nguyễn Đức Cảnh",addr:"Khu Nam Thông 2, lô 18",price:120000000,area:400,beds:5,baths:5,status:"pending",listing:"none",views:0,enq:0,host:"Bùi Anh Tuấn",phone:"0903 999 017",sub:"02/12",dep:3,lease:24,furn:"Đầy đủ",hostNote:"Chỉ cho người nước ngoài thuê.",agentNote:"",hist:[["Host gửi hồ sơ","02/12 · 07:45"]]},
+  {id:"HS-1064",title:"Căn hộ 2PN gần công viên Hoàng Văn Thụ",type:"apartment",ward:"Tân Mỹ",street:"Nguyễn Thị Thập",addr:"The Sun Avenue, 08-11",price:18000000,area:82,beds:2,baths:2,status:"approved",listing:"published",views:205,enq:1,host:"Mai Phương",phone:"0907 333 812",sub:"12/11",dep:2,lease:12,furn:"Đầy đủ",hostNote:"",agentNote:"",hist:[["Đã đăng tin","20/11 · 09:00"],["Host gửi hồ sơ","12/11 · 08:30"]]},
+  {id:"HS-1065",title:"Nhà riêng 2PN gần khu chế xuất",type:"house",ward:"Tân Thuận",street:"Bùi Văn Ba",addr:"47/9 Bùi Văn Ba",price:12000000,area:80,beds:2,baths:2,status:"pending",listing:"none",views:0,enq:0,host:"Trịnh Công Danh",phone:"0916 204 553",sub:"02/12",dep:2,lease:12,furn:"Cơ bản",hostNote:"Nhà trống, xem lúc nào cũng được.",agentNote:"",hist:[["Host gửi hồ sơ","02/12 · 09:10"]]},
+  {id:"HS-1066",title:"Phòng có gác, lối đi riêng",type:"room",ward:"Tân Hưng",street:"Lê Văn Lương",addr:"320/6 Lê Văn Lương, phòng 2",price:4500000,area:25,beds:1,baths:1,status:"pending",listing:"none",views:0,enq:0,host:"Cao Thị Mỹ",phone:"0932 871 046",sub:"02/12",dep:1,lease:6,furn:"Không",hostNote:"Ưu tiên sinh viên hoặc người đi làm.",agentNote:"",hist:[["Host gửi hồ sơ","02/12 · 11:32"]]},
+];
+REQ.forEach((r,i)=>r.sw=SW[i%SW.length]);
+
+const CONV = [
+  {id:1,name:"Phạm Ngọc Vy",role:"Khách thuê",req:"HS-1042",unread:2,online:true,phone:"0905 *** 221",enq:"Mới",appt:"Thứ 7, 05/12 · 16:00",typing:true,msgs:[["day","Hôm nay"],["them","Chào anh/chị, căn 2PN view sông còn trống không ạ?"],["me","Chào Vy, căn này vẫn còn nhé. Dọn vào được từ 15/12."],["them","Giá 14,5 triệu đã gồm phí quản lý chưa ạ?"],["me","Chưa gồm, phí quản lý khoảng 1,1 triệu mỗi tháng."],["them","Dạ. Em hẹn xem nhà chiều thứ 7 được không ạ?"],["them","Khoảng 4h chiều nha"]]},
+  {id:2,name:"Trần Thu Hà",role:"Chủ nhà",req:"HS-1042",unread:1,online:false,phone:"0903 412 778",enq:"",appt:"Thứ 7, 05/12 · 16:00",msgs:[["day","Hôm nay"],["me","Chị Hà ơi, có khách hẹn xem căn 2PN chiều thứ 7 lúc 16h, chị sắp xếp được không ạ?"],["them","Được em, chị gửi chìa khoá ở quầy lễ tân nhé."]]},
+  {id:3,name:"Lý Hoàng Nam",role:"Khách thuê",req:"HS-1047",unread:0,online:true,phone:"0934 *** 880",enq:"Đã liên hệ",seen:true,msgs:[["day","Hôm qua"],["them","Studio có cho nấu ăn không anh?"],["me","Có bếp từ và tủ lạnh trong phòng nhé Nam."],["them","Ok cảm ơn anh, em suy nghĩ thêm"]]},
+  {id:4,name:"Võ Thị Lan",role:"Chủ nhà",req:"HS-1055",unread:0,online:false,phone:"0977 118 902",enq:"",seen:true,msgs:[["day","Thứ 2"],["me","Cô Lan ơi, hồ sơ phòng trọ cần thêm ảnh WC và ảnh giấy tờ nhà ạ."],["them","Để cô chụp gửi con chiều nay."]]},
+  {id:5,name:"Emily Carter",role:"Khách thuê",req:"HS-1064",unread:0,online:false,phone:"0868 *** 412",enq:"Mới",msgs:[["day","30/11"],["them","Hi, is the apartment near Hoang Van Thu park pet-friendly?"],["me","Hi Emily, I'll check with the owner and get back to you today."]]},
+  {id:6,name:"Đặng Minh Khoa",role:"Chủ nhà",req:"HS-1058",unread:0,online:true,phone:"0909 300 456",enq:"",msgs:[["day","29/11"],["me","Anh Khoa ơi, thứ 5 em qua xem nhà lúc 9h được không ạ?"],["them","Ok em."]]},
+];
+
+const VIEWS = [
+  ["tong-quan","Tổng quan",'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'],
+  ["ho-so","Hồ sơ",'<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'],
+  ["gia-thue","Giá thuê",'<path d="M4 19h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>'],
+  ["tin-nhan","Tin nhắn",'<path d="M4 18.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8l-4 3.5z"/><path d="M8 9h8M8 12.5h5"/>'],
+  ["lich-hen","Lịch hẹn",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
+];
+const S = { view:"tong-quan", ward:"", status:"", q:"", sel:"HS-1042", conv:1, peek:"", rej:"", done:null };
+const $ = id => document.getElementById(id);
+const byId = id => REQ.find(r=>r.id===id);
+
+function renderNav(){
+  const unread = CONV.reduce((a,c)=>a+c.unread,0);
+  $("cats").innerHTML = VIEWS.map(([k,t,ic])=>`<button class="cat" data-v="${k}" ${S.view===k?'aria-current="page"':""}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>${t}
+    ${k==="tin-nhan"&&unread?`<span class="n">${unread}</span>`:""}</button>`).join("");
+  document.querySelectorAll(".cat").forEach(b=>b.onclick=()=>go(b.dataset.v));
+}
+function renderPill(){
+  const wards=[...new Set(REQ.map(r=>r.ward))];
+  if(S.view==="tin-nhan"){
+    $("pillbar").innerHTML = `<form class="pillbar" id="pf"><div class="seg"><label for="q">Tìm đoạn chat</label><input id="q" placeholder="Tên khách, chủ nhà hoặc tin đăng" value="${esc(S.q)}"></div>
+      <button class="go" type="submit">${SEARCH}Tìm</button></form>`;
+  } else {
+    $("pillbar").innerHTML = `<form class="pillbar" id="pf">
+      <div class="seg"><label for="fw">Khu vực</label><select id="fw"><option value="">Tất cả phường</option>${wards.map(w=>`<option ${S.ward===w?"selected":""}>${w}</option>`).join("")}</select></div>
+      <div class="seg"><label for="fs">Trạng thái</label><select id="fs"><option value="">Mọi trạng thái</option>${Object.entries(STATUS).map(([k,[t]])=>`<option value="${k}" ${S.status===k?"selected":""}>${t}</option>`).join("")}</select></div>
+      <div class="seg"><label for="q">Từ khoá</label><input id="q" placeholder="Mã hồ sơ, chủ nhà" value="${esc(S.q)}"></div>
+      <button class="go" type="submit">${SEARCH}Lọc</button></form>`;
+    $("fw").onchange=e=>{S.ward=e.target.value;renderMain();};
+    $("fs").onchange=e=>{S.status=e.target.value;renderMain();};
+  }
+  $("pf").onsubmit=e=>{e.preventDefault();S.q=$("q").value;renderMain();};
+}
+const SEARCH = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
+/* Same rule as the app: an Agent sees who the host is only after accepting the request. */
+const hostVisible = r => r.status!=="pending";
+const filtered = () => REQ.filter(r=>(!S.ward||r.ward===S.ward)&&(!S.status||r.status===S.status)&&(r.id+r.title+(hostVisible(r)?r.host:"")).toLowerCase().includes(S.q.toLowerCase()));
+
+function card(r){
+  const chip = r.listing==="published"?"Đang đăng":r.status==="pending"?"Mới gửi":r.status==="needs_changes"?"Cần bổ sung":r.listing==="draft"?"Tin nháp":STATUS[r.status][0];
+  return `<button class="card" data-sel="${r.id}" aria-pressed="${S.sel===r.id}">
+    <span class="ph" style="background:${r.sw[0]};color:${r.sw[1]}">${HOUSE}<span class="chip">${chip}</span><span class="id">${r.id}</span></span>
+    <span class="t">${TYPE[r.type]} tại ${r.ward}</span>
+    <span class="s">${esc(r.title)}</span>
+    <span class="f"><span>${r.beds} PN</span><span>${r.area} m²</span>${hostVisible(r)?`<span>${r.host}</span>`:""}</span>
+    <span class="p"><b>${tr(r.price)}</b> / tháng</span></button>`;
+}
+const decideBtns = r => `<div class="decide"><button class="btn primary" data-accept="${r.id}" aria-label="Chấp nhận ${r.id}">Chấp nhận</button><button class="btn no" data-reject="${r.id}" aria-label="Không chấp nhận ${r.id}">Không chấp nhận</button></div>`;
+const reasonForm = r => `<form class="reason" data-reason="${r.id}"><label for="why">Lý do không chấp nhận</label>
+  <textarea id="why" placeholder="Ảnh không đúng với địa chỉ đã khai"></textarea><p class="err" role="alert" hidden>Nhập lý do để host biết vì sao hồ sơ bị từ chối.</p>
+  <div class="btns"><button class="btn no" type="submit">Gửi từ chối</button><button class="btn" type="button" data-cancel>Quay lại</button></div></form>`;
+const notice = () => S.done ? `<div class="notice" role="status"><span>${S.done.text}</span><button class="btn" data-undo>Hoàn tác</button></div>` : "";
+function incoming(items){
+  const peek = items.find(r=>r.id===S.peek);
+  return `<section><div class="rowh"><h2>Hồ sơ host gửi lên <span class="cnt">${items.length}</span></h2>
+    <div class="arrows"><button aria-label="Cuộn trái" data-scroll="r1" data-d="-1">‹</button><button aria-label="Cuộn phải" data-scroll="r1" data-d="1">›</button></div></div>
+    <p class="sub">Bấm vào hồ sơ để xem chi tiết trước khi chọn.</p>${notice()}
+    ${items.length ? `<div class="track" id="r1">${items.map(r=>`<div class="req">${card(r).replace("data-sel=","data-peek=").replace(/aria-pressed="\w+"/,`aria-pressed="${S.peek===r.id}"`).replace("</button>",'<span class="look">Xem chi tiết</span></button>')}${decideBtns(r)}</div>`).join("")}</div>`
+      : `<div class="empty">Không có hồ sơ nào đang chờ bạn trả lời.</div>`}
+    ${peek?detail(peek):""}</section>`;
+}
+function row(title, items, id, extra=""){
+  if(!items.length) return "";
+  return `<section><div class="rowh"><h2>${title} <span class="cnt">${items.length}</span></h2>
+    <div class="arrows"><button aria-label="Cuộn trái" data-scroll="${id}" data-d="-1">‹</button><button aria-label="Cuộn phải" data-scroll="${id}" data-d="1">›</button></div></div>
+    <div class="track" id="${id}">${items.map(card).join("")}</div>${extra}</section>`;
+}
+function detail(r){
+  if(!r) return "";
+  return `<section class="detail" aria-label="Chi tiết hồ sơ">
+    <div><div class="big" style="background:${r.sw[0]};color:${r.sw[1]}">${HOUSE}</div>
+      <div class="btns" style="margin-top:12px">${pill(STATUS[r.status])}${pill(LST[r.listing])}</div></div>
+    <div><p class="h4">${r.id} · gửi ngày ${r.sub}</p><h3>${esc(r.title)}</h3>
+      <p style="margin:4px 0 0;color:var(--muted)">${r.street}, phường ${r.ward}, Quận 7</p>
+      <div class="facts">
+        <span class="fact">Giá thuê<b>${vnd(r.price)}</b></span><span class="fact">Diện tích<b>${r.area} m²</b></span>
+        <span class="fact">Giá / m²<b>${vnd(Math.round(r.price/r.area))}</b></span><span class="fact">Phòng<b>${r.beds} PN · ${r.baths} WC</b></span>
+        <span class="fact">Cọc<b>${r.dep} tháng</b></span><span class="fact">Thuê tối thiểu<b>${r.lease} tháng</b></span><span class="fact">Nội thất<b>${r.furn}</b></span>
+        <span class="fact">Lượt xem / liên hệ<b>${r.views} / ${r.enq}</b></span>
+      </div>
+      <p class="h4" style="margin-top:4px">Ghi chú của host</p><p style="margin:0 0 10px">${esc(r.hostNote||"Không có")}</p>
+      <div class="private">Ghi chú nội bộ, không bao giờ hiện công khai<b>${esc(r.agentNote||"Chưa có ghi chú")}</b></div></div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div><p class="h4">Chủ nhà</p>${!hostVisible(r)?'<p style="margin:0;color:var(--muted);font-size:13px">Chấp nhận hồ sơ để xem tên và liên hệ của chủ nhà.</p></div>':`<div style="display:flex;gap:10px;align-items:center"><span class="avatar" style="background:${r.sw[0]};color:${r.sw[1]}">${initials(r.host)}</span>
+        <div><b style="font-weight:600">${r.host}</b><div style="font-size:12.5px;color:var(--faint)">${r.phone}</div></div></div></div>`}
+      <div class="private">Địa chỉ đầy đủ, chỉ agent thấy<b>${esc(r.addr)}</b></div>
+      <div><p class="h4">Lịch sử</p><ol class="tl">${r.hist.map(([t,d])=>`<li><span>${t}<small>${d}</small></span></li>`).join("")}</ol></div>
+      ${hostVisible(r)?`<div class="btns"><button class="btn primary" data-chat="${r.host}">Nhắn chủ nhà</button><button class="btn">${r.listing==="none"&&r.status==="approved"?"Tạo tin":"Mở trang quản lý"}</button></div>`:""}
+      ${r.status==="pending"?(S.rej===r.id?reasonForm(r):decideBtns(r)):""}
+    </div></section>`;
+}
+
+function renderMain(){
+  const m = $("main"); const list = filtered(); let h = "";
+  if(S.view==="tong-quan"){
+    const wait=REQ.filter(r=>r.status==="pending").length, doing=REQ.filter(r=>r.status==="accepted").length, fix=REQ.filter(r=>r.status==="needs_changes").length,
+      live=REQ.filter(r=>r.listing==="published"), enq=live.reduce((a,r)=>a+r.enq,0), unread=CONV.reduce((a,c)=>a+c.unread,0);
+    h += `<section><div class="rowh"><h2>Chào Minh Anh</h2><span style="color:var(--faint);font-size:13px">Thứ 4, 02/12/2026</span></div>
+      <div class="kpis">
+        <div class="kpi"><span class="l">Tổng hồ sơ</span><span class="v">${REQ.length}</span><span class="d">+2 trong tuần</span></div>
+        <div class="kpi hot"><span class="l">Host mới gửi</span><span class="v">${wait}</span><span class="d">${doing} hồ sơ đang xử lý</span></div>
+        <div class="kpi"><span class="l">Chờ host bổ sung</span><span class="v">${fix}</span><span class="d">Đã nhắc 1 lần</span></div>
+        <div class="kpi"><span class="l">Tin đang đăng</span><span class="v">${live.length}</span><span class="d">${enq} lượt liên hệ</span></div>
+        <div class="kpi"><span class="l">Tin nhắn chưa đọc</span><span class="v">${unread}</span><span class="d">${CONV.filter(c=>c.online).length} người đang online</span></div>
+      </div></section>`;
+    h += `<section><div class="rowh"><h2>Tin nhắn gần đây <span class="cnt">${CONV.length}</span></h2><button class="btn" data-go="tin-nhan">Mở tin nhắn</button></div>${people()}</section>`;
+    h += incoming(list.filter(r=>r.status==="pending"));
+    h += row("Quản lý tin đang đăng", list.filter(r=>r.listing==="published"), "r2");
+  } else if(S.view==="ho-so"){
+    h += (S.done?`<section>${notice()}</section>`:"") + detail(list.find(r=>r.id===S.sel)||list[0]);
+    [...new Set(list.map(r=>r.ward))].forEach((w,i)=> h += row(`Hồ sơ tại ${w}`, list.filter(r=>r.ward===w), "w"+i));
+    if(!list.length) h += `<p style="color:var(--faint)">Không có hồ sơ nào khớp bộ lọc.</p>`;
+  } else if(S.view==="gia-thue"){
+    const sorted=[...list].sort((a,b)=>a.price-b.price);
+    const max=Math.max(...REQ.map(r=>r.price)), ticks=[0,30e6,60e6,90e6,120e6];
+    const avg = sorted.length ? Math.round(sorted.reduce((a,r)=>a+r.price/r.area,0)/sorted.length) : 0;
+    h += `<section><div class="rowh"><h2>Thang giá thuê <span class="cnt">${sorted.length} căn · trung bình ${vnd(avg)}/m²</span></h2></div>
+      <div class="ladder" role="group" aria-label="Giá thuê từng căn trên trục giá, từ thấp đến cao">
+        <div class="axis"></div>
+        ${ticks.map(t=>`<span class="tick" style="left:calc(20px + (100% - 40px) * ${t/max})">${t/1e6} tr</span>`).join("")}
+        ${sorted.map((r,i)=>`<button class="dot" data-sel="${r.id}" aria-pressed="${S.sel===r.id}" aria-label="${esc(r.title)}: ${tr(r.price)}" style="left:calc(20px + (100% - 40px) * ${r.price/max});bottom:${28+(i%3)*30}px"><span>${tr(r.price).replace(" triệu"," tr")}</span><i></i></button>`).join("")}
+      </div></section>`;
+    h += detail(list.find(r=>r.id===S.sel));
+    h += row("Từ thấp đến cao", sorted, "p1");
+    const types=[...new Set(sorted.map(r=>r.type))];
+    h += `<section><div class="rowh"><h2>Giá theo loại nhà</h2></div><div class="kpis">${types.map(t=>{const g=sorted.filter(r=>r.type===t);return `<div class="kpi"><span class="l">${TYPE[t]} · ${g.length} căn</span><span class="v" style="font-size:20px">${tr(Math.min(...g.map(r=>r.price)))}${g.length>1?" – "+tr(Math.max(...g.map(r=>r.price))):""}</span><span class="d">${vnd(Math.round(g.reduce((a,r)=>a+r.price/r.area,0)/g.length))}/m²</span></div>`}).join("")}</div></section>`;
+  } else if(S.view==="tin-nhan"){
+    h += `<section>${people()}</section>` + chat();
+  } else {
+    h += `<section><div class="rowh"><h2>Lịch hẹn tuần này</h2></div><div class="kpis">
+      ${[["Thứ 5, 03/12 · 09:00","Xem nhà với chủ nhà","HS-1058","Đặng Minh Khoa"],["Thứ 7, 05/12 · 16:00","Dẫn khách xem nhà","HS-1042","Phạm Ngọc Vy"],["CN, 06/12 · 10:00","Chụp ảnh tin đăng","HS-1051","Phạm Văn Đức"]].map(([d,t,id,p])=>`<div class="kpi"><span class="l">${d}</span><span class="v" style="font-size:17px">${t}</span><span class="d">${id} · ${p}</span></div>`).join("")}
+    </div><p style="color:var(--faint);font-size:13px;margin-top:10px">Phần lịch hẹn chỉ để gợi ý, chưa có trong spec.</p></section>`;
+  }
+  m.innerHTML = h;
+  m.querySelectorAll("[data-sel]").forEach(b=>b.onclick=()=>{S.sel=b.dataset.sel; if(S.view==="tong-quan") S.view="ho-so"; go(S.view,true);});
+  m.querySelectorAll("[data-scroll]").forEach(b=>b.onclick=()=>{const t=$(b.dataset.scroll);t.scrollBy({left:+b.dataset.d*t.clientWidth*.8});});
+  m.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+  m.querySelectorAll("[data-chat]").forEach(b=>b.onclick=()=>{const c=CONV.find(c=>c.name===b.dataset.chat); if(c) S.conv=c.id; go("tin-nhan");});
+  m.querySelectorAll("[data-conv]").forEach(b=>b.onclick=()=>{S.conv=+b.dataset.conv; go("tin-nhan",true);});
+  const on=(q,fn)=>m.querySelectorAll(q).forEach(b=>b.onclick=()=>fn(b));
+  const showDetail=()=>m.querySelector(".detail")?.scrollIntoView({block:"nearest"});
+  on("[data-peek]",b=>{S.peek=S.peek===b.dataset.peek?"":b.dataset.peek;S.rej="";redraw();showDetail();});
+  on("[data-cancel]",()=>{S.rej="";redraw();});
+  on("[data-accept]",b=>decide(b.dataset.accept,"accepted"));
+  on("[data-reject]",b=>{S.rej=b.dataset.reject;if(S.view==="tong-quan")S.peek=S.rej;redraw();showDetail();$("why")?.focus();});
+  on("[data-undo]",()=>{const r=byId(S.done.id);r.status="pending";r.hist.shift();S.done=null;redraw();});
+  const rf=m.querySelector("[data-reason]");
+  if(rf){const err=rf.querySelector(".err");$("why").oninput=()=>err.hidden=true;
+    rf.onsubmit=e=>{e.preventDefault();const why=$("why").value.trim();if(!why){err.hidden=false;$("why").focus();return;}decide(rf.dataset.reason,"rejected",why);};}
+  bindChat();
+  if(S.view==="ho-so"||S.view==="gia-thue"){const d=m.querySelector(".detail"); if(d && window._scrollToDetail){d.scrollIntoView({block:"nearest"}); window._scrollToDetail=false;}}
+}
+
+/** Re-render without losing how far the request row was scrolled. */
+function redraw(){const x=$("r1")?.scrollLeft||0;renderMain();const t=$("r1");if(t)t.scrollTo({left:x,behavior:"instant"});}
+function decide(id,status,why){
+  const r=byId(id);r.status=status;
+  r.hist.unshift([status==="accepted"?"Chấp nhận hồ sơ":"Không chấp nhận: "+esc(why),"02/12 · vừa xong"]);
+  S.done={id,text:status==="accepted"?`Đã chấp nhận ${id}. Hồ sơ nằm trong mục Hồ sơ, trạng thái Đang xử lý.`:`Đã từ chối ${id}. Host sẽ thấy lý do của bạn.`};
+  S.peek="";S.rej="";redraw();
+}
+
+function people(){
+  const cs = CONV.filter(c=>(c.name+byId(c.req).title).toLowerCase().includes(S.view==="tin-nhan"?S.q.toLowerCase():""));
+  return `<div class="people" role="list">${cs.map(c=>{const r=byId(c.req);return `<button class="person" role="listitem" data-conv="${c.id}" aria-pressed="${S.view==="tin-nhan"&&S.conv===c.id}">
+    <span class="avatar" style="background:${r.sw[0]};color:${r.sw[1]}">${initials(c.name)}${c.online?'<span class="online"></span>':""}${c.unread?`<span class="unread">${c.unread}</span>`:""}</span>
+    <span class="nm">${c.name}</span><span class="rl">${c.role}</span></button>`}).join("")}</div>`;
+}
+function chat(){
+  const c = CONV.find(x=>x.id===S.conv)||CONV[0]; c.unread=0; const r=byId(c.req);
+  let last=null;
+  const msgs = c.msgs.map(([w,t])=>{ if(w==="day"){last=null;return `<div class="day">${t}</div>`;} const g=last&&last!==w?' style="margin-top:8px"':""; last=w; return `<div class="msg ${w}"${g}>${esc(t)}</div>`; }).join("");
+  return `<section class="chatwrap">
+    <div class="thread">
+      <div class="chathead"><span class="avatar" style="background:${r.sw[0]};color:${r.sw[1]}">${initials(c.name)}</span>
+        <div style="flex:1;min-width:0"><b style="font-weight:600">${c.name}</b><div style="font-size:12px;color:${c.online?"var(--ok)":"var(--faint)"}">${c.online?"Đang hoạt động":"Hoạt động 2 giờ trước"} · ${c.role}</div></div></div>
+      <div class="chat" id="chat">
+        <div class="ctx"><span class="sw" style="background:${r.sw[0]}"></span><span style="min-width:0"><b style="font-weight:600;display:block">${esc(r.title)}</b><span style="color:var(--faint)">${vnd(r.price)}/tháng · ${r.ward}</span></span></div>
+        ${msgs}${c.seen?'<div class="seen">Đã xem</div>':""}${c.typing?`<div class="typing" aria-label="${c.name} đang nhập"><i></i><i></i><i></i></div>`:""}
+      </div>
+      <div class="quick">${["Căn này vẫn còn trống","Anh/chị muốn hẹn xem lúc nào?","Mình gửi thêm ảnh nhé","Cảm ơn anh/chị"].map(t=>`<button data-quick="${t}">${t}</button>`).join("")}</div>
+      <form class="composer" id="composer">
+        <button type="button" class="ib" aria-label="Gửi ảnh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></button>
+        <button type="button" class="ib" aria-label="Gửi tin đăng">${HOUSE.replace('class="house"','')}</button>
+        <input id="msg" placeholder="Aa" aria-label="Nhập tin nhắn" autocomplete="off">
+        <button type="submit" class="ib" aria-label="Gửi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button>
+      </form>
+    </div>
+    <aside class="side">
+      <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px">
+        <span class="avatar" style="width:64px;height:64px;font-size:20px;background:${r.sw[0]};color:${r.sw[1]}">${initials(c.name)}</span>
+        <b style="font-weight:600;font-size:15px">${c.name}</b><span style="font-size:12.5px;color:var(--faint)">${c.role} · ${c.phone}</span></div>
+      <div><p class="h4">Tin đang trao đổi</p>
+        <button class="card" data-sel="${r.id}" style="flex:none;width:100%"><span class="ph" style="aspect-ratio:16/9;background:${r.sw[0]};color:${r.sw[1]}">${HOUSE}<span class="id">${r.id}</span></span>
+        <span class="t">${esc(r.title)}</span><span class="p"><b>${tr(r.price)}</b> / tháng</span></button></div>
+      ${c.enq?`<div><p class="h4">Yêu cầu liên hệ</p><dl class="kv"><dt>Trạng thái</dt><dd>${c.enq}</dd><dt>Nguồn</dt><dd>Trang tin đăng</dd></dl></div>`:""}
+      <div><p class="h4">Lịch hẹn</p><div style="font-size:13px">${c.appt||"Chưa có lịch hẹn"}</div></div>
+    </aside></section>`;
+}
+function bindChat(){
+  const box=$("chat"); if(!box) return; box.scrollTop=box.scrollHeight;
+  const c=CONV.find(x=>x.id===S.conv)||CONV[0];
+  const send=t=>{t=t.trim(); if(!t) return; c.typing=false; c.seen=false; c.msgs.push(["me",t]); renderMain(); renderNav(); $("msg").focus();};
+  $("composer").onsubmit=e=>{e.preventDefault();send($("msg").value);};
+  document.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>send(b.dataset.quick));
+}
+
+function go(v, keep){
+  if(!VIEWS.some(([k])=>k===v)) v="tong-quan";
+  const changed = S.view!==v; S.view=v; if(changed){S.done=null;S.rej="";S.peek="";} if(changed && !keep) S.q="";
+  window._scrollToDetail = keep && (v==="ho-so"||v==="gia-thue");
+  try{ if(location.hash!=="#"+v) history.replaceState(null,"","#"+v); }catch(e){}
+  renderMain(); renderNav(); if(changed||!keep) renderPill();
+}
+/* Overview: the open request closes on a click outside it, or Esc. A half-written reason is never thrown away. */
+let pressedInside=false;
+const closePeek=()=>{ if(S.view!=="tong-quan"||!S.peek||$("why")?.value.trim()) return; S.peek="";S.rej="";redraw(); };
+document.addEventListener("pointerdown",e=>{pressedInside=!!e.target.closest(".detail");});
+document.addEventListener("click",e=>{ if(!pressedInside && !e.target.closest(".detail,[data-peek],[data-accept],[data-reject],[data-scroll]")) closePeek(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closePeek(); });
+window.addEventListener("hashchange",()=>go(location.hash.slice(1)));
+go(location.hash.slice(1)||"tong-quan");
+</script>
