@@ -4,10 +4,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getWards, searchListings } from "@/db/queries/public-listings";
 import { JsonLd } from "@/components/json-ld";
+import { XIcon } from "@/components/icons";
 import { ListingCard } from "@/components/listing-card";
+import { formatDate } from "@/lib/format";
 import { DEFAULT_LOCALE, getMessages, type Locale } from "@/lib/i18n/messages";
 import {
-  BEDROOM_OPTIONS, isIndexable, PAGE_SIZE, PRICE_RANGES, PROPERTY_TYPES, searchHref, type SearchFilters,
+  countExtraFilters, isIndexable, NO_EXTRA_FILTERS, PAGE_SIZE, PRICE_RANGES, PROPERTY_TYPES, searchHref, type SearchFilters,
 } from "@/lib/search-params";
 import { breadcrumbLd, itemListLd } from "@/lib/seo";
 
@@ -90,12 +92,7 @@ export async function SearchView({ filters, ward, locale = DEFAULT_LOCALE }: {
             <Chip key={p.value} href={searchHref({ ...f, priceRange: p.value, page: 1 })} active={f.priceRange === p.value} nofollow>{m.priceRanges[p.value]}</Chip>
           ))}
         </ChipRow>
-        <ChipRow label={t.chipBedrooms}>
-          <Chip href={searchHref({ ...f, minBedrooms: undefined, page: 1 })} active={!f.minBedrooms} nofollow>{t.anyBedrooms}</Chip>
-          {BEDROOM_OPTIONS.map((b) => (
-            <Chip key={b.value} href={searchHref({ ...f, minBedrooms: Number(b.value), page: 1 })} active={f.minBedrooms === Number(b.value)} nofollow>{t.bedroomsAtLeast(Number(b.value))}</Chip>
-          ))}
-        </ChipRow>
+        {countExtraFilters(f) > 0 && <ActiveFilters f={f} locale={locale} />}
       </div>
 
       {items.length === 0 ? (
@@ -119,6 +116,46 @@ export async function SearchView({ filters, ward, locale = DEFAULT_LOCALE }: {
 
       {pageCount > 1 && <Pagination f={f} pageCount={pageCount} locale={locale} />}
     </>
+  );
+}
+
+/** What is picked in the "Bộ lọc" menu; each chip removes its own filter. */
+function ActiveFilters({ f, locale }: { f: SearchFilters; locale: Locale }) {
+  const m = getMessages(locale);
+  const t = m.search;
+  const active: { label: string; without: Partial<SearchFilters> }[] = [];
+  if (f.minBedrooms) active.push({ label: t.bedroomsAtLeast(f.minBedrooms), without: { minBedrooms: undefined } });
+  if (f.areaRange) active.push({ label: t.areaRanges[f.areaRange], without: { areaRange: undefined } });
+  if (f.furnishing) active.push({ label: `${m.detail.furnishing}: ${m.detail.furnishings[f.furnishing]}`, without: { furnishing: undefined } });
+  if (f.availableBy) {
+    const date = formatDate(new Date(`${f.availableBy}T00:00:00+07:00`), locale === "en" ? "en-GB" : "vi-VN");
+    active.push({ label: t.moveInByValue(date), without: { availableBy: undefined } });
+  }
+  for (const a of f.amenities ?? []) {
+    active.push({ label: m.detail.amenities[a], without: { amenities: f.amenities?.filter((x) => x !== a) } });
+  }
+
+  return (
+    <ChipRow label={t.filters}>
+      {active.map(({ label, without }) => (
+        <li key={label} className="shrink-0">
+          <Link
+            href={searchHref({ ...f, ...without, page: 1 })}
+            rel="nofollow"
+            aria-label={t.removeFilter(label)}
+            className="flex items-center gap-1.5 rounded-full border border-brand bg-brand-soft px-3.5 py-1.5 text-sm text-brand transition-colors hover:bg-white"
+          >
+            {label}
+            <XIcon className="h-3.5 w-3.5" />
+          </Link>
+        </li>
+      ))}
+      <li className="shrink-0">
+        <Link href={searchHref({ ...f, ...NO_EXTRA_FILTERS, page: 1 })} rel="nofollow" className="block px-2 py-1.5 text-sm font-semibold text-ink underline hover:text-brand">
+          {t.clear}
+        </Link>
+      </li>
+    </ChipRow>
   );
 }
 

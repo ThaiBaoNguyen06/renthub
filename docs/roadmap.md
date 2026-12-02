@@ -108,6 +108,7 @@ gantt
 - [ ] Design system pass (use `/ui-ux-pro-max` for palette/typography; mobile first)
 - [x] Home page: hero search, latest listings, ward links
 - [x] Search `/thue-nha-quan-7` with filters (ward, type, price, bedrooms), pagination
+- [x] Filter menu (bedrooms, area, furnishing, amenities, move-in date) and sort menu under the search bar (2026-12-02)
 - [x] Ward pages `/thue-nha-quan-7/[ward]`
 - [x] Listing detail `/nha-cho-thue/[slug]`: gallery, facts, description, enquiry CTA, similar listings
 - [x] `generateMetadata`, canonical, Open Graph on every public page

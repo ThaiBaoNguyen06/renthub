@@ -36,6 +36,12 @@ export const ChevronRightIcon = ({ className = "h-4 w-4" }: IconProps) => (
 export const ArrowRightIcon = ({ className = "h-4 w-4" }: IconProps) => (
   <svg {...base} className={className}><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
 );
+export const FilterIcon = ({ className = "h-4 w-4" }: IconProps) => (
+  <svg {...base} className={className}><path d="M3 7h10M19 7h2M3 17h2M11 17h10" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" /></svg>
+);
+export const SortIcon = ({ className = "h-4 w-4" }: IconProps) => (
+  <svg {...base} className={className}><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg>
+);
 export const MenuIcon = ({ className = "h-5 w-5" }: IconProps) => (
   <svg {...base} className={className}><path d="M4 6h16M4 12h16M4 18h16" /></svg>
 );

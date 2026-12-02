@@ -87,7 +87,7 @@ function HomeSections({ locale }: { locale: Locale }) {
 
 async function Header({ searchParams }: { searchParams: SearchParams }) {
   const [activeType, locale] = await Promise.all([getActiveType(searchParams), getLocale()]);
-  return <SiteHeader activeType={activeType} locale={locale} />;
+  return <SiteHeader activeType={activeType} search={{ type: activeType }} locale={locale} />;
 }
 
 async function ListingRows({ searchParams }: { searchParams: SearchParams }) {
