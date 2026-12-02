@@ -37,6 +37,7 @@ npm run db:generate  # create a versioned SQL migration in drizzle/ from schema.
 npm run db:migrate   # apply pending migrations (needs DATABASE_URL)
 npm run db:studio    # open Drizzle Studio
 npm run user:reset-link <email>  # one-time link to set a new password (the only way for admin accounts)
+npm run user:create-admin <email> "<name>"  # first admin of a new database; then make a reset link
 npm run db:push      # local experiments only — never on a shared/prod DB
 ```
 
