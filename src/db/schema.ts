@@ -66,6 +66,14 @@ export const propertyRequests = pgTable("property_requests", {
   bedrooms: smallint("bedrooms"),
   bathrooms: smallint("bathrooms"),
   hostNotes: text("host_notes"),
+  // Chủ nhà khai (spec §3), không bắt buộc: chép sang tin nháp khi tạo tin
+  depositMonths: smallint("deposit_months"),
+  minLeaseMonths: smallint("min_lease_months"),
+  furnishing: furnishing("furnishing"),
+  availableFrom: date("available_from", { mode: "string" }), // "YYYY-MM-DD"
+  amenities: text("amenities").array().notNull().default(sql`'{}'::text[]`),
+  // Mức hoa hồng chủ nhà đề xuất: % một tháng thuê, trả một lần. null = trao đổi sau. Không bao giờ public
+  commissionOfferPercent: smallint("commission_offer_percent"),
   agentNotes: text("agent_notes"),                                     // nội bộ, không bao giờ public
   // Hoa hồng của Agent phụ trách (spec §3 "Commission"): RIÊNG TƯ, chỉ Agent đó thấy
   commissionAmount: bigint("commission_amount", { mode: "number" }),   // VND
@@ -77,6 +85,11 @@ export const propertyRequests = pgTable("property_requests", {
   index("property_requests_host_idx").on(t.hostId),
   index("property_requests_agent_idx").on(t.assignedAgentId),
   check("property_requests_price_positive", sql`${t.monthlyPrice} > 0`),
+  check("property_requests_deposit_months_range", sql`${t.depositMonths} between 0 and 12`),
+  check("property_requests_min_lease_months_range", sql`${t.minLeaseMonths} between 1 and 60`),
+  check("property_requests_amenities_known",
+    sql`${t.amenities} <@ ARRAY[${sql.raw(AMENITIES.map((a) => `'${a}'`).join(", "))}]::text[]`),
+  check("property_requests_commission_offer_range", sql`${t.commissionOfferPercent} between 1 and 200`),
   check("property_requests_commission_not_negative", sql`${t.commissionAmount} >= 0`),
   check("property_requests_commission_received_has_amount", sql`${t.commissionReceivedAt} is null or ${t.commissionAmount} is not null`),
 ]).enableRLS();

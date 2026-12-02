@@ -1,6 +1,13 @@
 // Pure rules for an Agent's commission (spec §3 "Commission"). No DB, no Next.js.
 import type { RequestStatus } from "./property-request";
 
+/** The Host's offer is a whole % of one month's rent, paid once. Same limit as the DB CHECK. */
+export const OFFER_MAX_PERCENT = 200;
+
+export function offerAmount(monthlyPrice: number, percent: number): number {
+  return Math.round((monthlyPrice * percent) / 100);
+}
+
 /** Requests whose commission counts: rejected and cancelled ones do not. */
 export const COMMISSION_STATUSES = ["accepted", "needs_changes", "approved"] as const satisfies readonly RequestStatus[];
 

@@ -71,11 +71,20 @@ pending ──claim──▶ accepted ──approve──▶ approved
 - The backend controls the owner, assigned Agent and status; users must not be able to set these fields through content data.
 - Store a status change history: who made the change, when, and the reason.
 
+### What the Host can add to a request (added 2026-12-02, confirmed by the project owner)
+
+- Rental terms (deposit, minimum lease, furnishing, available-from date) and amenities, with the same choices and limits as on a Listing (§4). All are optional.
+- They need no separate approval: the Agent checks them with the rest of the request, and requests changes if something is wrong. They are copied to the draft Listing, where the Agent can still change them. Later Listing edits do not change the request.
+- A **commission offer**: a whole percentage (1–200) of one month's rent, paid once. Optional; empty means "to be discussed with the Agent".
+- The Host and Agents who can open the request see the offer, so an Agent sees it before claiming. Clients and public pages never do.
+- An Agent who disagrees requests changes; the Host edits the offer and resubmits. Approving the request means accepting the offer. The offer follows the same edit rule as the rest of the request, so it is locked while `accepted` and for good once `approved`.
+
 ### Commission (added 2026-12-02, confirmed by the project owner)
 
 The Agent writes down the commission agreed for a home when claiming its Property Request, and follows it on the "Hoa hồng" page.
 
 - The amount is in VND and entered by the Agent; no one approves it. It may be left empty when claiming and filled in or changed later.
+- When the Host made a commission offer, the claim form starts with that amount. It stays the Agent's own record: changing it does not change the offer, and the Host never sees it.
 - Only the assigned Agent sees it. Hosts, Clients, other Agents and public pages never do.
 - A commission is **expected** until the Agent marks it as received, which needs an amount and an `approved` request. The date is recorded, and the amount is locked; undoing the mark unlocks it.
 - Received commissions can be viewed by month (Vietnam time): this month (default), last month, each of the last 12 months and any older month with a commission, or all. Expected ones have no month and always show.
@@ -98,6 +107,13 @@ An `archived` listing can go back to `draft` to be edited and republished.
 - The managing Agent can edit a Listing's content (title, price, size, rooms, description, rental terms, costs, amenities) while it is `draft` or `published` (changed 2026-12-02, confirmed by the project owner). Saving a `published` Listing updates the public page immediately. Photos can only be changed in `draft`. The Host's original Property Request is never changed by these edits.
 - A Listing can only be published when all required fields are filled and it has at least one photo.
 - Only `published` listings appear on the marketplace; a listing is taken down by archiving it.
+
+### What the Host sees after submitting (added 2026-12-02, confirmed by the project owner)
+
+- The assigned Agent's name and phone number, while the request is `accepted`, `needs_changes` or `approved`.
+- The status of the Listing made from their request. Its public content (title, price, cover photo, link) only once it is `published` or `archived`; a `draft` just shows as "being prepared".
+- How many Clients have sent an enquiry and how many have saved the Listing. Numbers only: never a Client's name, phone number or messages.
+- The Host cannot change the Listing.
 
 ## 5. Enquiry workflow
 

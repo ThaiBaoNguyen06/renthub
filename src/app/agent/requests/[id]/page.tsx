@@ -64,7 +64,7 @@ async function AgentRequest({ params }: { params: Promise<{ id: string }> }) {
 
       {can.claim && (
         <section className="mt-6 max-w-2xl space-y-4">
-          <ClaimForm action={claimRequestAction.bind(null, request.id)} monthlyPrice={request.monthlyPrice} label="Chấp nhận hồ sơ" />
+          <ClaimForm action={claimRequestAction.bind(null, request.id)} monthlyPrice={request.monthlyPrice} offerPercent={request.commissionOfferPercent} label="Chấp nhận hồ sơ" />
           <ReasonForm
             action={rejectRequestAction.bind(null, request.id)}
             label="Không chấp nhận"

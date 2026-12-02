@@ -74,7 +74,7 @@ function isUniqueViolation(e: unknown) {
 
 /**
  * Draft listing from an approved request. Copies the public content only:
- * address_line, host_notes and agent_notes stay on the request.
+ * address_line, the notes and the commission stay on the request.
  */
 export async function createListingFromRequest(actor: Actor, requestId: string) {
   assertAgent(actor);
@@ -89,6 +89,11 @@ export async function createListingFromRequest(actor: Actor, requestId: string) 
       bedrooms: propertyRequests.bedrooms,
       bathrooms: propertyRequests.bathrooms,
       wardId: propertyRequests.wardId,
+      depositMonths: propertyRequests.depositMonths,
+      minLeaseMonths: propertyRequests.minLeaseMonths,
+      furnishing: propertyRequests.furnishing,
+      availableFrom: propertyRequests.availableFrom,
+      amenities: propertyRequests.amenities,
     })
     .from(propertyRequests)
     .where(and(eq(propertyRequests.id, requestId), eq(propertyRequests.assignedAgentId, actor.id)))

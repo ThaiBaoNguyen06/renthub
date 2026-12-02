@@ -1,8 +1,8 @@
 import { z } from "zod";
+import { OFFER_MAX_PERCENT } from "@/domain/commission";
+import { blankToNull, rentalTermsSchema } from "./rental-terms";
 
 export const PROPERTY_TYPES = ["apartment", "house", "townhouse", "villa", "studio", "room"] as const;
-
-const blankToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
 
 const optionalText = (max: number) =>
   z.preprocess(blankToNull, z.string().trim().max(max, `Tối đa ${max} ký tự`).nullable().default(null));
@@ -32,7 +32,14 @@ export const propertyRequestSchema = z.object({
   bedrooms: optionalInt(50, "Số phòng ngủ"),
   bathrooms: optionalInt(50, "Số phòng tắm"),
   hostNotes: optionalText(2000),
-});
+  // "50" or "50%"; blank = to be discussed with the Agent
+  commissionOfferPercent: z.preprocess(
+    (v) => (blankToNull(v) == null ? null : Number(String(v).replace(/%\s*$/, ""))),
+    z.number("Hoa hồng phải là số").int("Hoa hồng phải là số nguyên")
+      .min(1, `Hoa hồng từ 1 đến ${OFFER_MAX_PERCENT}%`).max(OFFER_MAX_PERCENT, `Hoa hồng từ 1 đến ${OFFER_MAX_PERCENT}%`)
+      .nullable(),
+  ),
+}).extend(rentalTermsSchema.shape);
 
 export type PropertyRequestInput = z.infer<typeof propertyRequestSchema>;
 

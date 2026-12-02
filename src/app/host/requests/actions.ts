@@ -27,6 +27,13 @@ function formValues(formData: FormData) {
   return values;
 }
 
+/** Checkboxes repeat the "amenities" key once per ticked box; formValues keeps only the last one. */
+function parseRequest(formData: FormData) {
+  const amenities = formData.getAll("amenities").filter((v): v is string => typeof v === "string");
+  const values = { ...formValues(formData), amenities: amenities.join(",") };
+  return { values, parsed: propertyRequestSchema.safeParse({ ...values, amenities }) };
+}
+
 function parseId(requestId: string) {
   const id = requestIdSchema.safeParse(requestId);
   if (!id.success) throw new Error("Invalid request id");
@@ -35,8 +42,7 @@ function parseId(requestId: string) {
 
 export async function createRequestAction(_prev: RequestFormState, formData: FormData): Promise<RequestFormState> {
   const host = await requireRole("host");
-  const values = formValues(formData);
-  const parsed = propertyRequestSchema.safeParse(values);
+  const { values, parsed } = parseRequest(formData);
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors, values };
 
   let id: string;
@@ -55,8 +61,7 @@ export async function updateRequestAction(
 ): Promise<RequestFormState> {
   const host = await requireRole("host");
   const id = parseId(requestId);
-  const values = formValues(formData);
-  const parsed = propertyRequestSchema.safeParse(values);
+  const { values, parsed } = parseRequest(formData);
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors, values };
 
   try {
