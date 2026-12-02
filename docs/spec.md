@@ -25,7 +25,7 @@ A rental platform for District 7 that lets Hosts submit property details to Agen
 ### Language (added 2026-12-01, confirmed by the project owner)
 
 - Vietnamese is the default. Visitors can switch to English from the header menu (☰); the choice is remembered in a cookie.
-- English covers the public pages: header, menu, footer, home, search, listing detail (including the enquiry box), login, register and the 404 page.
+- English covers the public pages: header, menu, footer, home, search, listing detail (including the enquiry box), login, register, forgotten password and the 404 page.
 - Stays Vietnamese: Host / Agent / Admin / Client dashboards, server validation messages, listing content written by agents, and SEO metadata (titles, descriptions, structured data).
 
 ## 2. Two independent objects
@@ -152,6 +152,17 @@ Statuses: `new → in_progress → resolved`.
 - At most 5 reports per hour per Client.
 - Reporting does not take a listing down by itself.
 - Not included: photos, replies inside a report, notifications.
+
+## 8. Passwords (added 2026-12-02, confirmed by the project owner)
+
+Passwords are stored hashed, so nobody can look one up. A forgotten password is always replaced by a new one.
+
+- **Forgotten password:** "Quên mật khẩu?" on the login page explains how to contact RentHub. After checking who is asking, the admin finds the account by email and creates a reset link to send them. The user sets the new password; the admin never sees it.
+- A reset link works once and expires after 1 hour. Creating a new link, or changing the password, cancels the earlier ones.
+- The admin page cannot create links for admin accounts. Those come from a command run by whoever operates the server (`npm run user:reset-link`).
+- **Change password:** every logged-in user can change their own, after entering the current one.
+- After a reset or a change, every other device is logged out.
+- Not included yet: sending the link by email (needs the domain), and verifying email addresses at sign-up.
 
 ## Next step
 

@@ -20,10 +20,11 @@ const pages = () => [
   ["listing", listingPath],
   ["login", "/login"],
   ["register", "/register"],
+  ["forgot password", "/forgot-password"],
   ["404", "/khong-ton-tai"],
 ] as const;
 
-for (const index of [0, 1, 2, 3, 4, 5, 6]) {
+for (const index of [0, 1, 2, 3, 4, 5, 6, 7]) {
   test(`a11y: page ${index}`, async ({ page }) => {
     const [name, path] = pages()[index];
     test.info().annotations.push({ type: "page", description: `${name} ${path}` });

@@ -23,10 +23,13 @@ async function AdminContent() {
 
   return (
     <>
-    <Link href="/admin/reports" className="mt-4 inline-flex items-center gap-2 rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">
+    <div className="mt-4 flex flex-wrap gap-3">
+    <Link href="/admin/reports" className="inline-flex items-center gap-2 rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">
       Báo cáo từ người thuê →
       <UnreadBadge count={reports.new} label="báo cáo mới" />
     </Link>
+    <Link href="/admin/password-resets" className="rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">Đặt lại mật khẩu →</Link>
+    </div>
     <div className="mt-6 grid gap-10 md:grid-cols-2">
       <section>
         <h2 className="text-lg font-semibold">Tạo tài khoản môi giới</h2>

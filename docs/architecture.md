@@ -200,6 +200,7 @@ The domain check gives a friendly error; the conditional `WHERE` makes it safe u
 | Concern | Control |
 |---|---|
 | Authentication | next-auth Credentials provider, bcrypt (cost 12), JWT session in an HttpOnly, Secure, SameSite=Lax cookie, 7-day expiry |
+| Passwords | Reset links: 256-bit random token, only its sha256 stored, one use, 1 hour, opening the page does not use it up (chat apps preview links). `users.session_version` is checked on every request, so a new password ends all earlier logins. Reset: 10 tries / 15 min per IP; change: 5 / 15 min per user |
 | Authorization | `requireRole()` at the entry point + ownership/assignment checks inside services. Proxy (`src/proxy.ts`, formerly middleware) only redirects unauthenticated users; it is **not** the security boundary |
 | Self-registration | Only `host`/`client` accepted by the register schema; `agent` created by `admin` only |
 | Mass assignment | zod schemas list allowed fields; `hostId`, `assignedAgentId`, `status`, `role` never accepted from input |

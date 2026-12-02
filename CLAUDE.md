@@ -36,6 +36,7 @@ npm run lint       # lint
 npm run db:generate  # create a versioned SQL migration in drizzle/ from schema.ts
 npm run db:migrate   # apply pending migrations (needs DATABASE_URL)
 npm run db:studio    # open Drizzle Studio
+npm run user:reset-link <email>  # one-time link to set a new password (the only way for admin accounts)
 npm run db:push      # local experiments only — never on a shared/prod DB
 ```
 
@@ -52,7 +53,7 @@ Use the role names from the spec: `host`, `agent`, `client`, plus `admin`.
 | host | Submit Property Requests; view, edit and cancel their own requests |
 | agent | Claim requests, request changes, approve/reject, manage Listings and Enquiries |
 | client | Browse and search listings; save listings and send Enquiries (login required) |
-| admin | Create Agent accounts |
+| admin | Create Agent accounts; create password reset links |
 
 - Guests (not logged in) can view published listings.
 - Self-registration is only allowed for `host` and `client`. `agent` accounts are created by an admin.

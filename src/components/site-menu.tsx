@@ -121,6 +121,9 @@ export function SiteMenu({ locale, user }: { locale: Locale; user: MenuUser }) {
                   {t.menu[label]}
                 </Link>
               ))}
+              <Link href="/account/password" role="menuitem" onClick={() => setOpen(false)} className={item}>
+                {t.menu.changePassword}
+              </Link>
               <button type="button" role="menuitem" onClick={() => signOut({ callbackUrl: "/" })} className={item}>
                 {t.menu.logout}
               </button>

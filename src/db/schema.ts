@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  bigint, boolean, check, index, integer, pgEnum, pgTable, primaryKey,
+  bigint, boolean, char, check, index, integer, pgEnum, pgTable, primaryKey,
   date, smallint, text, timestamp, uuid, varchar,
 } from "drizzle-orm/pg-core";
 // Relative import: drizzle-kit loads this file without the "@/" path alias.
@@ -29,6 +29,8 @@ export const users = pgTable("users", {
     email: varchar("email", { length: 254 }).notNull().unique(),
     phone: varchar("phone", { length: 20 }),
     passwordHash: text("password_hash").notNull(),
+    // Tăng lên mỗi lần đổi mật khẩu: các phiên đăng nhập cũ hết hiệu lực
+    sessionVersion: integer("session_version").notNull().default(0),
     role: userRole("role").notNull(),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -213,6 +215,17 @@ export const reports = pgTable("reports", {
   index("reports_reporter_idx").on(t.reporterId),
   check("reports_message_length", sql`char_length(${t.message}) between 10 and 1000`),
 ]).enableRLS();
+
+// ---------- Link đặt lại mật khẩu (spec §8) ----------
+export const passwordResets = pgTable("password_resets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: char("token_hash", { length: 64 }).notNull().unique(),
+  createdBy: uuid("created_by").references(() => users.id), // null = tạo bằng dòng lệnh
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("password_resets_user_idx").on(t.userId)]).enableRLS();
 
 // ---------- Rate limiting (login / register throttling) ----------
 // key = "<action>:<sha256>", never the raw email or IP. See docs/database.md.

@@ -142,6 +142,8 @@ gantt
 - [x] Security headers (CSP, HSTS, …); review env vars and bucket permissions
   - CSP keeps `script-src 'unsafe-inline'`: nonces would make every page dynamic and break Partial Prerendering.
 - [x] Login / register rate limits (`rate_limits` table, migration 0007)
+- [x] Forgotten password (reset link from the admin) and change password (spec §8, migration 0013)
+- [ ] Send reset links by email and verify emails at sign-up — waiting for the domain (Q4)
 - [x] `/api/health`; server errors logged as JSON lines from `src/instrumentation.ts`
 - [ ] Sentry wired (server + client) — waiting for a Sentry DSN from the owner; it plugs into `onRequestError`
 - [x] Empty states, error pages (404, 500) in Vietnamese

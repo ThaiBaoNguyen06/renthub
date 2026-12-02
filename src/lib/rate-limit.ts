@@ -11,6 +11,8 @@ export const LIMITS = {
   loginEmail: { action: "login-email", max: 5, windowSec: 15 * 60 },
   loginIp: { action: "login-ip", max: 20, windowSec: 15 * 60 },
   registerIp: { action: "register-ip", max: 5, windowSec: 60 * 60 },
+  passwordResetIp: { action: "password-reset-ip", max: 10, windowSec: 15 * 60 },
+  passwordChange: { action: "password-change", max: 5, windowSec: 15 * 60 }, // subject: user id
   enquiryMessage: { action: "enquiry-message", max: 20, windowSec: 60 }, // subject: user id
   viewing: { action: "viewing", max: 10, windowSec: 60 * 60 }, // subject: user id
   report: { action: "report", max: 5, windowSec: 60 * 60 }, // subject: user id

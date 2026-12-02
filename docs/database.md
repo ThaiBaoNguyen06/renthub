@@ -17,6 +17,7 @@
 | `enquiry_messages` | Messages between the Client and the Agent of an enquiry |
 | `saved_listings` | Listings a Client has saved |
 | `reports` | Problems a Client reports to the admin |
+| `password_resets` | One-time links for setting a new password |
 | `rate_limits` | Attempt counters for login / register / message throttling (no relations) |
 
 ```mermaid
@@ -35,6 +36,7 @@ erDiagram
   users ||--o{ enquiry_messages : "sender_id"
   users ||--o{ reports : "reporter_id"
   listings |o--o{ reports : "listing_id"
+  users ||--o{ password_resets : "user_id"
   users ||--o{ saved_listings : "client_id"
   listings ||--o{ saved_listings : "listing_id"
 ```
@@ -72,6 +74,7 @@ erDiagram
 | `email` | varchar(254) not null, **unique** | Stored lowercase |
 | `phone` | varchar(20) | |
 | `password_hash` | text not null | bcrypt |
+| `session_version` | integer not null, default 0 | Copied into the login token. Goes up with every password change, so older logins stop working |
 | `role` | `user_role` not null | Self-registration only allows `host` or `client` |
 | `is_active` | boolean not null, default true | Admin can disable an account; disabled users cannot log in |
 | `created_at`, `updated_at` | timestamptz not null | |
@@ -260,6 +263,22 @@ Problems a Client reports to the admin (spec §7, migration 0010). Readable only
 | `created_at`, `updated_at` | timestamptz not null | |
 
 Indexes: `(status, created_at)`, `(reporter_id)`.
+
+### `password_resets`
+
+Reset links (spec §8). Rows are kept as a record of who issued a link and whether it was used.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `user_id` | uuid not null → `users.id`, ON DELETE CASCADE | Whose password |
+| `token_hash` | char(64) not null, **unique** | sha256 of the random token. The token itself is only in the link |
+| `created_by` | uuid → `users.id` | The admin; null = created from the command line |
+| `expires_at` | timestamptz not null | 1 hour after creation; set to now when the link is cancelled |
+| `used_at` | timestamptz | Set by the same conditional update that accepts the link, so it works only once |
+| `created_at` | timestamptz not null | |
+
+Index: `(user_id)`.
 
 ### `rate_limits`
 

@@ -3,11 +3,10 @@ import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { UnreadBadge } from "@/components/unread-badge";
 import { requireUser } from "@/lib/auth";
+import { ROLE_LABEL } from "@/lib/labels";
 import { countClientUnread } from "@/services/enquiry-service";
 
 export const metadata: Metadata = { title: "Tài khoản", robots: { index: false } };
-
-const ROLE_LABEL = { host: "Chủ nhà", agent: "Môi giới", client: "Người thuê", admin: "Quản trị" } as const;
 
 export default function AccountPage() {
   return (
@@ -41,6 +40,7 @@ async function AccountDetails() {
       <dt className="text-ink-muted">Vai trò</dt>
       <dd>{ROLE_LABEL[user.role]}</dd>
     </dl>
+    <Link href="/account/password" className="mt-6 inline-block text-sm font-semibold text-brand hover:underline">Đổi mật khẩu →</Link>
     </>
   );
 }

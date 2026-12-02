@@ -44,7 +44,7 @@ export const authOptions: NextAuthOptions = {
         await clear(LIMITS.loginEmail, parsed.data.email); // a real login resets that email's counter
 
         // KHÔNG trả về passwordHash: object này sẽ được đưa vào token
-        return { id: user.id, name: user.name, email: user.email, role: user.role };
+        return { id: user.id, name: user.name, email: user.email, role: user.role, sessionVersion: user.sessionVersion };
       },
     }),
   ],
@@ -54,6 +54,7 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = user.role;
+        token.sessionVersion = user.sessionVersion;
       }
       return token;
     },
@@ -61,6 +62,7 @@ export const authOptions: NextAuthOptions = {
     session({ session, token }) {
       session.user.id = token.id;
       session.user.role = token.role;
+      session.user.sessionVersion = token.sessionVersion ?? 0; // logins from before the column existed
       return session;
     },
   },
@@ -78,7 +80,7 @@ export type Role = (typeof userRole.enumValues)[number];
 export type CurrentUser = { id: string; name: string; email: string; role: Role };
 
 /**
- * The logged-in user, read fresh from the DB (null if logged out or disabled).
+ * The logged-in user, read fresh from the DB (null if logged out, disabled, or the password changed since this login).
  * The JWT is only used to know *who* it is; role and is_active come from the DB,
  * so disabling an account or changing a role takes effect on the next request.
  */
@@ -87,12 +89,15 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   if (!session) return null;
 
   const [user] = await db
-    .select({ id: users.id, name: users.name, email: users.email, role: users.role, isActive: users.isActive })
+    .select({
+      id: users.id, name: users.name, email: users.email, role: users.role,
+      isActive: users.isActive, sessionVersion: users.sessionVersion,
+    })
     .from(users)
     .where(eq(users.id, session.user.id))
     .limit(1);
 
-  if (!user || !user.isActive) return null;
+  if (!user || !user.isActive || user.sessionVersion !== session.user.sessionVersion) return null;
   return { id: user.id, name: user.name, email: user.email, role: user.role };
 }
 

@@ -26,6 +26,8 @@ export const FURNISHING_LABEL: Record<Furnishing, string> = {
   none: "Không nội thất",
 };
 
+export const ROLE_LABEL = { host: "Chủ nhà", agent: "Môi giới", client: "Người thuê", admin: "Quản trị" } as const;
+
 export const ENQUIRY_ACTION_LABEL: Record<EnquiryAction, string> = {
   mark_contacted: "Đánh dấu đã liên hệ",
   close: "Đóng yêu cầu",
