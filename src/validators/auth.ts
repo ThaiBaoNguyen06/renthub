@@ -1,6 +1,5 @@
 import {z} from "zod";
 const passwordSchema = z.string().min(8, "Mật khẩu phải có ít nhất 8 ký tự").max(72, "Mật khẩu quá dài");
-const emailSchema = z.string().trim().toLowerCase().pipe(z.email("Email không hợp lệ"));
 
 export const registerSchema = z.object({
   name: z.string().trim().min(2, "Tên phải có ít nhất 2 ký tự").max(100, "Tên quá dài"),
@@ -22,8 +21,6 @@ export const createAgentSchema = registerSchema.omit({ role: true });
 export type CreateAgentInput = z.infer<typeof createAgentSchema>;
 
 // ---------- Forgotten / changed password (spec §8) ----------
-
-export const resetEmailSchema = z.object({ email: emailSchema });
 
 /** 32 random bytes in base64url. */
 export const resetTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);

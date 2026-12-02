@@ -125,7 +125,7 @@ src/
     host/                   # Host dashboard (requests)
     agent/                  # Agent dashboard (queue, requests, listings, enquiries)
     account/                # Client: saved listings, my enquiries
-    admin/                  # Admin: create agent accounts
+    admin/                  # Admin: agents, customers, reports, history
     api/auth/[...nextauth]/ # next-auth
     sitemap.ts, robots.ts
   domain/                   # pure rules: property-request.ts, listing.ts, enquiry.ts, viewing.ts, …
@@ -210,7 +210,7 @@ The domain check gives a friendly error; the conditional `WHERE` makes it safe u
 | Headers | CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy — set in `next.config.ts`. CSP keeps `script-src 'unsafe-inline'` (Next's inline bootstrap scripts): nonces would force every page to render per request and drop the Phase 5 prerendering. `connect-src` allows only the Supabase project (photo uploads) |
 | Secrets | Only in env vars (`.env.example` lists them); `SUPABASE_SECRET_KEY` is used only in `src/lib/storage.ts` (`server-only`), never `NEXT_PUBLIC_` |
 | Privacy | Host address line and internal notes never leave authorized views; public pages read only `listings`, plus the managing Agent's name |
-| Audit | `property_request_status_history` records every request transition |
+| Audit | `property_request_status_history` records every request transition; `admin_actions` records what admins do to accounts and listings |
 | Monitoring | `GET /api/health` (200 / 503, DB ping) for uptime checks; `src/instrumentation.ts` logs every server error as one JSON line (digest matches the "Mã lỗi" on the error page). Sentry plugs in there once a DSN exists |
 
 ## 6. SEO architecture

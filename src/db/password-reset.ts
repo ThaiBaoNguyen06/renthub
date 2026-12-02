@@ -20,7 +20,7 @@ export function cancelResets(db: Pick<PostgresJsDatabase, "update">, userId: str
 
 /** Creates a link token for the user and cancels earlier ones. Returns the token: the only time it is visible. */
 export async function issueResetToken<T extends Record<string, unknown>>(
-  db: PostgresJsDatabase<T>, userId: string, createdBy: string | null,
+  db: Pick<PostgresJsDatabase<T>, "transaction">, userId: string, createdBy: string | null,
 ) {
   const token = randomBytes(32).toString("base64url");
   await db.transaction(async (tx) => {

@@ -112,3 +112,12 @@ export const SofaIcon = ({ className = "h-6 w-6" }: IconProps) => (
 export const DoorIcon = ({ className = "h-6 w-6" }: IconProps) => (
   <svg {...base} className={className}><path d="M4 22h16M6 22V3h12v19" /><path d="M14 12h.01" /></svg>
 );
+export const UsersIcon = ({ className = "h-5 w-5" }: IconProps) => (
+  <svg {...base} className={className}><circle cx="9" cy="8" r="4" /><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1" /><path d="M16 4.3a4 4 0 0 1 0 7.4M19 15a6 6 0 0 1 3 5v1" /></svg>
+);
+export const FlagIcon = ({ className = "h-5 w-5" }: IconProps) => (
+  <svg {...base} className={className}><path d="M5 22V3" /><path d="M5 4c5-3 9 3 14 0v10c-5 3-9-3-14 0" /></svg>
+);
+export const ClockIcon = ({ className = "h-5 w-5" }: IconProps) => (
+  <svg {...base} className={className}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+);

@@ -12,7 +12,8 @@ function assertAgent(actor: Actor) {
 }
 
 const mine = (actor: Actor) => and(
-  eq(propertyRequests.assignedAgentId, actor.id),
+  // After a handover, a received commission stays with the Agent who received it (spec §9).
+  eq(sql`coalesce(${propertyRequests.commissionAgentId}, ${propertyRequests.assignedAgentId})`, actor.id),
   inArray(propertyRequests.status, [...COMMISSION_STATUSES]),
 );
 

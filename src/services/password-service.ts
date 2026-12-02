@@ -2,42 +2,18 @@ import "server-only";
 import bcrypt from "bcryptjs";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { cancelResets, hashResetToken, issueResetToken, usableReset } from "@/db/password-reset";
+import { cancelResets, hashResetToken, usableReset } from "@/db/password-reset";
 import { passwordResets, users } from "@/db/schema";
 import type { CurrentUser } from "@/lib/auth";
-import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
+import { ValidationError } from "@/lib/errors";
 import { clear, hit, LIMITS } from "@/lib/rate-limit";
 
-// Forgotten and changed passwords (spec §8). Every new password raises users.session_version,
+// Forgotten and changed passwords (spec §8). Admins create the links in admin-service.ts. Every new password raises users.session_version,
 // which getCurrentUser() compares with the login token: all earlier logins end.
 
 const BCRYPT_COST = 12; // same as user-service.ts
 
 const newPassword = (passwordHash: string) => ({ passwordHash, sessionVersion: sql`${users.sessionVersion} + 1` });
-
-// ---------- Admin ----------
-
-function assertAdmin(actor: CurrentUser) {
-  if (actor.role !== "admin") throw new ForbiddenError();
-}
-
-/** Who owns this email, so the admin can check it is the person asking. */
-export async function findAccountForReset(actor: CurrentUser, email: string) {
-  assertAdmin(actor);
-  const [user] = await db
-    .select({ id: users.id, name: users.name, email: users.email, phone: users.phone, role: users.role, isActive: users.isActive })
-    .from(users).where(eq(users.email, email)).limit(1);
-  if (!user) throw new NotFoundError("Không có tài khoản nào dùng email này");
-  if (user.role === "admin") throw new ValidationError("Tài khoản quản trị chỉ đặt lại được bằng lệnh trên máy chủ");
-  if (!user.isActive) throw new ValidationError("Tài khoản này đang bị khóa");
-  return { name: user.name, email: user.email, phone: user.phone, role: user.role, id: user.id };
-}
-
-/** Returns the token for the link. Same checks as the lookup: the browser could call this one directly. */
-export async function createResetLink(actor: CurrentUser, email: string) {
-  const user = await findAccountForReset(actor, email);
-  return issueResetToken(db, user.id, actor.id);
-}
 
 // ---------- The person with the link ----------
 

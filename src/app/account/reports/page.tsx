@@ -55,6 +55,9 @@ async function MyReports({ searchParams }: Pick<Props, "searchParams">) {
                   <ReportStatusBadge status={r.status} />
                 </div>
                 <p className="mt-2 whitespace-pre-line text-sm wrap-anywhere">{r.message}</p>
+                {r.outcome && (
+                  <p className="mt-2 whitespace-pre-line rounded bg-slate-50 p-3 text-sm wrap-anywhere"><span className="font-medium">Kết quả xử lý:</span> {r.outcome}</p>
+                )}
               </li>
             ))}
           </ul>

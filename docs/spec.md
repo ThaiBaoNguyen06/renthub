@@ -20,6 +20,7 @@ A rental platform for District 7 that lets Hosts submit property details to Agen
 
 - Guests who are not logged in can still view listings.
 - Only Host or Client accounts can self-register. Agent accounts are provisioned separately.
+- An **Admin** looks after accounts and problems, not homes (§9).
 - **Out of MVP scope:** sales, payments, e-contracts, and advanced maps. Messaging is limited to the Client–Agent conversation in §5.
 
 ### Language (added 2026-12-01, confirmed by the project owner)
@@ -89,6 +90,7 @@ The Agent writes down the commission agreed for a home when claiming its Propert
 - A commission is **expected** until the Agent marks it as received, which needs an amount and an `approved` request. The date is recorded, and the amount is locked; undoing the mark unlocks it.
 - Received commissions can be viewed by month (Vietnam time): this month (default), last month, each of the last 12 months and any older month with a commission, or all. Expected ones have no month and always show.
 - Rejected and cancelled requests do not count.
+- When an Admin hands a home over to another Agent (§9), an expected commission goes with it. One already received stays with the Agent who received it, and the new Agent does not see it.
 - It is a private record only: RentHub does not collect or pay commissions. One commission per Property Request.
 
 ## 4. Listing workflow
@@ -176,20 +178,38 @@ Statuses: `new → in_progress → resolved`.
 - A report has a reason (wrong listing information, suspected scam, problem with an agent, website error, other) and a description of 10–1000 characters.
 - Only the Client who sent it and admins can see a report. Agents and Hosts never can: the report may be about them.
 - Only admins change the status. The sender and the status are set by the server.
+- Resolving needs an outcome, which the sender can read on their report page. Admins can also keep an internal note, which only admins see.
+- The Agent managing the listing when the report was sent is recorded with it, and stays recorded after a handover.
 - At most 5 reports per hour per Client.
-- Reporting does not take a listing down by itself.
+- Reporting does not take a listing down by itself. An admin can take the reported listing down from the report, with a reason (§9).
 - Not included: photos, replies inside a report, notifications.
 
 ## 8. Passwords (added 2026-12-02, confirmed by the project owner)
 
 Passwords are stored hashed, so nobody can look one up. A forgotten password is always replaced by a new one.
 
-- **Forgotten password:** "Quên mật khẩu?" on the login page explains how to contact RentHub. After checking who is asking, the admin finds the account by email and creates a reset link to send them. The user sets the new password; the admin never sees it.
+- **Forgotten password:** "Quên mật khẩu?" on the login page explains how to contact RentHub. After checking who is asking, the admin finds the account and creates a reset link to send them. The user sets the new password; the admin never sees it.
 - A reset link works once and expires after 1 hour. Creating a new link, or changing the password, cancels the earlier ones.
 - The admin page cannot create links for admin accounts. Those come from a command run by whoever operates the server (`npm run user:reset-link`).
 - **Change password:** every logged-in user can change their own, after entering the current one.
 - After a reset or a change, every other device is logged out.
 - Not included yet: sending the link by email (needs the domain), and verifying email addresses at sign-up.
+
+## 9. Admin area (added 2026-12-02, confirmed by the project owner)
+
+The Admin manages Agents and customers (Clients and Hosts) and handles problems. The admin area has no list of homes or Property Requests.
+
+- **Overview:** reports that are new, in progress, or open for more than 2 days; number of active Agents, Clients and Hosts; accounts created in the last 7 days.
+- **Agents and customers:** search by name, email or phone (accents do not matter), filter by status (and by role for customers). An account page shows contact details, the sign-up date and counts; for customers also the reports they sent.
+- The Admin creates Agents and can change an Agent's name and phone. Customers' details are not edited.
+- **Locking** an account needs a reason. The person is logged out at once and cannot log in; the login page shows its usual error. Unlocking also needs a reason, and does not bring old logins back. Admin accounts cannot be locked here. Accounts are never deleted.
+- **Handover:** all of an Agent's open work moves to another active Agent, with a reason: Property Requests that are `accepted`, `needs_changes` or `approved`, with their listings, conversations and viewings. The Admin sees only how many. Rejected and cancelled requests stay with the Agent who handled them.
+- An Agent with open work must be handed over before being locked. In an emergency the Admin can tick a box to lock first and hand over afterwards.
+- If the new Agent already has a confirmed viewing at the same time as one they receive, both stay and the Admin is told how many clash.
+- **Problems:** reports can be filtered by status and reason, the longest waiting first. From a report the Admin can open the Agent's account, or take the listing down with a reason. This is the only place where the Admin sees a home.
+- A listing taken down this way is `archived` like any other, so its Agent can reopen it. Lock the Agent to prevent that.
+- **History:** creating or editing an Agent, locking, unlocking, handing over, creating a reset link and taking a listing down are recorded: who, when, about whom, and why. Records cannot be changed.
+- Not included: reading conversations, logging in as someone else, deleting accounts.
 
 ## Next step
 

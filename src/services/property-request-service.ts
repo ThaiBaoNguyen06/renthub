@@ -239,6 +239,7 @@ export async function getRequestForAgent(actor: Actor, requestId: string) {
       ...detailColumns,
       agentNotes: propertyRequests.agentNotes,
       commissionAmount: propertyRequests.commissionAmount,
+      commissionAgentId: propertyRequests.commissionAgentId,
       hostName: users.name,
       hostEmail: users.email,
       hostPhone: users.phone,
@@ -254,12 +255,12 @@ export async function getRequestForAgent(actor: Actor, requestId: string) {
   if (!request) return null;
 
   const mine = request.assignedAgentId === actor.id;
-  const { hostName, hostEmail, hostPhone, agentNotes, commissionAmount, ...rest } = request;
+  const { hostName, hostEmail, hostPhone, agentNotes, commissionAmount, commissionAgentId, ...rest } = request;
   return {
     ...rest,
     host: mine ? { name: hostName, email: hostEmail, phone: hostPhone } : null,
     agentNotes: mine ? agentNotes : null,
-    commissionAmount: mine ? commissionAmount : null,
+    commissionAmount: mine && (commissionAgentId ?? actor.id) === actor.id ? commissionAmount : null,
     history: await loadHistory(requestId),
   };
 }

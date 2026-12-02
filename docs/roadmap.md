@@ -132,6 +132,7 @@ gantt
 - [x] Listing page: running costs, move-in amount and the managing Agent (spec §4, added 2026-12-02; migration 0012)
 - [x] Commission: entered when claiming a request, "Hoa hồng" page with expected and received totals (spec §3 "Commission", added 2026-12-02; migration 0014)
 - [x] Client reports to the admin, admin report list (spec §7, added 2026-12-02; migration 0010)
+- [x] Admin area: overview, agents, customers, reports with outcome, locking, handover, history (spec §9, added 2026-12-02; migration 0015)
 
 **Done when:** the full spec §6 flow works manually.
 
