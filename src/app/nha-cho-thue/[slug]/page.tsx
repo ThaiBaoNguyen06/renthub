@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { getListingAgent, getListingBySlug, getSimilarListings, popularListingSlugs } from "@/db/queries/public-listings";
+import { Avatar } from "@/components/avatar";
 import { AmenityIcon } from "@/components/amenity-icon";
 import { ExpandableText } from "@/components/expandable-text";
 import { AreaIcon, BathIcon, BedIcon, BuildingIcon, MapPinIcon, ShieldCheckIcon } from "@/components/icons";
@@ -261,10 +262,7 @@ async function ListingDetail({ params }: Pick<Props, "params">) {
           </div>
           {agent && (
             <div className="mt-4 flex items-center gap-4 rounded-2xl border border-line p-5">
-              <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-soft text-lg font-bold text-brand">
-                {/* Vietnamese given names come last */}
-                {agent.name.trim().split(/\s+/).at(-1)?.[0]?.toUpperCase()}
-              </span>
+              <Avatar name={agent.name} path={agent.avatarPath} />
               <div className="min-w-0">
                 <p className="text-sm text-ink-muted">{t.detail.agentRole}</p>
                 <p className="font-semibold wrap-anywhere">{agent.name}</p>

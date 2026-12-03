@@ -1,11 +1,12 @@
 import { sql } from "drizzle-orm";
 import {
   bigint, boolean, char, check, index, integer, pgEnum, pgTable, primaryKey,
-  date, smallint, text, timestamp, uuid, varchar,
+  date, smallint, text, timestamp, uniqueIndex, uuid, varchar,
 } from "drizzle-orm/pg-core";
 // Relative import: drizzle-kit loads this file without the "@/" path alias.
 import { ADMIN_ACTIONS, REASON_REQUIRED } from "../domain/admin";
 import { AMENITIES, COST_MAX, FURNISHINGS, WATER_UNITS } from "../domain/listing-features";
+import { NOTIFICATION_KINDS } from "../domain/notification";
 import { REPORT_REASONS, REPORT_STATUSES } from "../domain/report";
 
 const timestamps = {
@@ -32,6 +33,7 @@ export const users = pgTable("users", {
     passwordHash: text("password_hash").notNull(),
     // Tăng lên mỗi lần đổi mật khẩu: các phiên đăng nhập cũ hết hiệu lực
     sessionVersion: integer("session_version").notNull().default(0),
+    avatarPath: text("avatar_path"), // ảnh đại diện trong Storage (spec §11)
     role: userRole("role").notNull(),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -51,6 +53,7 @@ export const waterUnit = pgEnum("water_unit", WATER_UNITS);
 export const reportReason = pgEnum("report_reason", REPORT_REASONS);
 export const reportStatus = pgEnum("report_status", REPORT_STATUSES);
 export const adminAction = pgEnum("admin_action", ADMIN_ACTIONS);
+export const notificationKind = pgEnum("notification_kind", NOTIFICATION_KINDS);
 
 // ---------- Hồ sơ của Host ----------
 export const propertyRequests = pgTable("property_requests", {
@@ -272,6 +275,21 @@ export const adminActions = pgTable("admin_actions", {
   check("admin_actions_reason_length", sql`char_length(${t.reason}) <= 500`),
   check("admin_actions_reason_required",
     sql`${t.action} not in (${sql.raw(REASON_REQUIRED.map((a) => `'${a}'`).join(", "))}) or coalesce(length(trim(${t.reason})), 0) > 0`),
+]).enableRLS();
+
+// ---------- Thông báo: chuông và popup (spec §10) ----------
+export const notifications = pgTable("notifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  kind: notificationKind("kind").notNull(),
+  targetId: uuid("target_id").notNull(), // enquiry / request / report, tuỳ kind: không có khoá ngoại
+  subject: text("subject"),
+  count: integer("count").notNull().default(1),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(), // lần gần nhất
+}, (t) => [
+  index("notifications_user_created_idx").on(t.userId, t.createdAt.desc()),
+  uniqueIndex("notifications_unread_unique").on(t.userId, t.kind, t.targetId).where(sql`${t.readAt} is null`),
 ]).enableRLS();
 
 // ---------- Rate limiting (login / register throttling) ----------

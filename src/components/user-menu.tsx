@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { dashboardPath, getCurrentUser } from "@/lib/auth";
 import { getMessages, type Locale } from "@/lib/i18n/messages";
 import { countClientUnread } from "@/services/enquiry-service";
+import { Avatar } from "./avatar";
 import { UserIcon } from "./icons";
+import { NotificationBell } from "./notification-bell";
 import { SiteMenu } from "./site-menu";
 import { UnreadBadge } from "./unread-badge";
 
@@ -18,13 +20,14 @@ export async function UserMenu({ locale }: { locale: Locale }) {
   const name = user.name.trim() || user.email;
   return (
     <div className="flex items-center gap-1 sm:gap-2">
+      <NotificationBell locale={locale} />
       <Link
         href={href}
         aria-label={t.menu.account}
         title={name}
-        className="relative grid h-11 w-11 place-items-center rounded-full bg-ink text-sm font-semibold uppercase text-white transition-opacity hover:opacity-90"
+        className="relative rounded-full transition-opacity hover:opacity-90"
       >
-        {name.charAt(0) || <UserIcon />}
+        <Avatar name={name} path={user.avatarPath} className="h-11 w-11 text-sm" />
         {isClient && <Suspense fallback={null}><ClientUnread label={t.menu.unread} /></Suspense>}
       </Link>
       <SiteMenu locale={locale} user={{ name, dashboardHref: href, role: user.role }} />

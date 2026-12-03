@@ -3,9 +3,10 @@
 import { signOut } from "next-auth/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { getMessages, LOCALE_COOKIE, LOCALES, MESSAGES, type Locale } from "@/lib/i18n/messages";
 import { GlobeIcon, MenuIcon } from "./icons";
+import { useDismiss } from "./use-dismiss";
 
 type MenuUser = { name: string; dashboardHref: string; role: string } | null;
 
@@ -40,27 +41,8 @@ export function SiteMenu({ locale, user }: { locale: Locale; user: MenuUser }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const root = useRef<HTMLDivElement>(null);
+  const root = useDismiss<HTMLDivElement>(open, () => setOpen(false));
   const menuId = useId();
-
-  // Close on a click outside or Escape (focus goes back to the button).
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      root.current?.querySelector<HTMLButtonElement>("button")?.focus();
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -131,6 +113,11 @@ export function SiteMenu({ locale, user }: { locale: Locale; user: MenuUser }) {
                   {t.menu[label]}
                 </Link>
               ))}
+              {user.dashboardHref !== "/account" && (
+                <Link href="/account" role="menuitem" onClick={() => setOpen(false)} className={item}>
+                  {t.menu.settings}
+                </Link>
+              )}
               <Link href="/account/password" role="menuitem" onClick={() => setOpen(false)} className={item}>
                 {t.menu.changePassword}
               </Link>

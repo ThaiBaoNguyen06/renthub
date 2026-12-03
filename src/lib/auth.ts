@@ -77,7 +77,7 @@ export async function getSession() {
 }
 
 export type Role = (typeof userRole.enumValues)[number];
-export type CurrentUser = { id: string; name: string; email: string; role: Role };
+export type CurrentUser = { id: string; name: string; email: string; role: Role; avatarPath: string | null };
 
 /**
  * The logged-in user, read fresh from the DB (null if logged out, disabled, or the password changed since this login).
@@ -91,14 +91,14 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   const [user] = await db
     .select({
       id: users.id, name: users.name, email: users.email, role: users.role,
-      isActive: users.isActive, sessionVersion: users.sessionVersion,
+      isActive: users.isActive, sessionVersion: users.sessionVersion, avatarPath: users.avatarPath,
     })
     .from(users)
     .where(eq(users.id, session.user.id))
     .limit(1);
 
   if (!user || !user.isActive || user.sessionVersion !== session.user.sessionVersion) return null;
-  return { id: user.id, name: user.name, email: user.email, role: user.role };
+  return { id: user.id, name: user.name, email: user.email, role: user.role, avatarPath: user.avatarPath };
 }
 
 /** Logged-in user or redirect to /login. */

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/action-button";
+import { Avatar } from "@/components/avatar";
 import { ChatThread } from "@/components/chat-thread";
 import { EnquiryStatusBadge } from "@/components/enquiry-status-badge";
 import { ViewingInfo } from "@/components/viewing-card";
@@ -38,7 +39,8 @@ async function Conversation({ params }: { params: Promise<{ id: string }> }) {
     <div className="max-w-4xl">
       <Link href="/agent/enquiries" className="text-sm text-ink-muted hover:text-ink">← Tất cả liên hệ</Link>
       <div className="mb-4 mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
+        <Avatar name={c.otherName} path={c.otherAvatar} />
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold">{c.otherName}</h2>
             <EnquiryStatusBadge status={c.status} />

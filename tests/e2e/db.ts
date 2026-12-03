@@ -42,6 +42,8 @@ export async function cleanup() {
 
     await db.begin(async (tx) => {
       await tx`delete from enquiries where client_id in (select id from users where email like ${"%@" + E2E_DOMAIN})`;
+      await tx`delete from notifications where target_id in (select r.id from reports r join users u on u.id = r.reporter_id where u.email like ${"%@" + E2E_DOMAIN})`;
+      await tx`delete from reports where reporter_id in (select id from users where email like ${"%@" + E2E_DOMAIN})`;
       await tx`delete from saved_listings where client_id in (select id from users where email like ${"%@" + E2E_DOMAIN})`;
       if (listingIds.length) {
         await tx`delete from enquiries where listing_id in ${tx(listingIds)}`;
@@ -51,6 +53,7 @@ export async function cleanup() {
       }
       if (requestIds.length) {
         await tx`delete from property_request_status_history where request_id in ${tx(requestIds)}`;
+        await tx`delete from notifications where target_id in ${tx(requestIds)}`; // agents' "new request"; the rest goes with the users
         await tx`delete from property_requests where id in ${tx(requestIds)}`;
       }
       await tx`delete from users where email like ${"%@" + E2E_DOMAIN}`;

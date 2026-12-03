@@ -164,7 +164,7 @@ export async function requestChangesAction(input: unknown) {
 }
 ```
 
-Exception: an open conversation polls `POST /api/enquiries/[id]/messages` every 5 seconds. Server Actions run one at a time per browser tab, so polling through one would hold up sending. The handler only checks the session, validates and calls `enquiry-message-service`. Polling stops while the tab is hidden.
+Exception: an open conversation polls `POST /api/enquiries/[id]/messages` every 5 seconds. Server Actions run one at a time per browser tab, so polling through one would hold up sending. The handler only checks the session, validates and calls `enquiry-message-service`. Polling stops while the tab is hidden. The notification bell does the same with `POST /api/notifications` every 20 seconds (`src/components/notification-provider.tsx`); the request also marks notifications as read.
 
 ### Status transitions (one pattern for all three entities)
 
@@ -206,7 +206,7 @@ The domain check gives a friendly error; the conditional `WHERE` makes it safe u
 | Mass assignment | zod schemas list allowed fields; `hostId`, `assignedAgentId`, `status`, `role` never accepted from input |
 | Data API exposure | RLS enabled on all tables with no policies; Supabase anon key not used by the app |
 | Storage | Listing photos in a public bucket (they are public anyway); uploads only through server-issued signed URLs; size/type checks (JPEG/PNG/WebP, ≤ 5 MB) |
-| Abuse | Login: 5 attempts / 15 min per email and 20 per IP; register: 5 / hour per IP (`src/lib/rate-limit.ts`, counters in the `rate_limits` table, keys hashed). Enquiries: 5 / hour per client and one open enquiry per listing (`src/domain/enquiry.ts`). Messages: 20 / minute per user. Viewings: 10 bookings / hour per client. Reports: 5 / hour per client. New property requests: 10 / 24 hours per host. Photo uploads: 60 / hour per agent. Message polling: 120 / minute per user (429, the chat retries by itself) |
+| Abuse | Login: 5 attempts / 15 min per email and 20 per IP; register: 5 / hour per IP (`src/lib/rate-limit.ts`, counters in the `rate_limits` table, keys hashed). Enquiries: 5 / hour per client and one open enquiry per listing (`src/domain/enquiry.ts`). Messages: 20 / minute per user. Viewings: 10 bookings / hour per client. Reports: 5 / hour per client. New property requests: 10 / 24 hours per host. Photo uploads: 60 / hour per agent. Message polling: 120 / minute per user (429, the chat retries by itself). Notification polling: 60 / minute per user. Profile pictures: 10 / hour per user |
 | Headers | CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy — set in `next.config.ts`. CSP keeps `script-src 'unsafe-inline'` (Next's inline bootstrap scripts): nonces would force every page to render per request and drop the Phase 5 prerendering. `connect-src` allows only the Supabase project (photo uploads) |
 | Secrets | Only in env vars (`.env.example` lists them); `SUPABASE_SECRET_KEY` is used only in `src/lib/storage.ts` (`server-only`), never `NEXT_PUBLIC_` |
 | Privacy | Host address line and internal notes never leave authorized views; public pages read only `listings`, plus the managing Agent's name |
@@ -360,7 +360,7 @@ flowchart LR
 | Search gets slow (> ~10k listings) | Postgres full-text search with `unaccent` + GIN index; later a search service |
 | Expanding beyond District 7 | Add `district`/`city` columns + routes `/thue-nha-[district]` |
 | Heavy read traffic | Already CDN/ISR cached; add read replica in Supabase |
-| Notifications needed | Email via Resend on status changes (queue with Supabase cron / Vercel cron) |
+| Notifications while the site is closed | Email via Resend on status changes (queue with Supabase cron / Vercel cron) |
 | Mobile app | Expose existing services through Route Handlers |
 
 ## 11. Decisions log

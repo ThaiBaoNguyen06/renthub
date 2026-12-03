@@ -1,6 +1,8 @@
 // UI text for the public pages in Vietnamese (default) and English.
 // Safe on client and server. Dashboards (host / agent / admin) stay Vietnamese only.
 
+import type { NotificationKind } from "@/domain/notification";
+
 export const LOCALES = ["vi", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "vi";
@@ -36,9 +38,34 @@ const vi = {
     hostListings: "Tin đăng của tôi",
     hostNew: "Gửi hồ sơ mới",
     unread: "cuộc trò chuyện có tin mới",
+    settings: "Tài khoản và ảnh đại diện",
     changePassword: "Đổi mật khẩu",
     logout: "Đăng xuất",
     hello: (name: string) => `Xin chào, ${name}`,
+  },
+  notifications: {
+    open: "Thông báo", title: "Thông báo", unread: "chưa đọc", markAll: "Đánh dấu đã đọc hết", empty: "Chưa có thông báo nào", close: "Đóng thông báo",
+    kinds: {
+      message: "Tin nhắn mới",
+      enquiry_new: "Có khách liên hệ mới",
+      viewing_booked: "Khách đặt lịch xem nhà",
+      viewing_accepted: "Khách đồng ý giờ xem nhà mới",
+      viewing_confirmed: "Môi giới đã xác nhận lịch xem nhà",
+      viewing_proposed: "Môi giới đề nghị đổi giờ xem nhà",
+      viewing_declined: "Môi giới không nhận được lịch xem nhà",
+      viewing_cancelled: "Lịch xem nhà đã bị huỷ",
+      request_new: "Có hồ sơ nhà mới chờ nhận",
+      request_resubmitted: "Chủ nhà đã sửa và gửi lại hồ sơ",
+      request_cancelled: "Chủ nhà đã huỷ hồ sơ",
+      request_accepted: "Môi giới đã nhận hồ sơ của bạn",
+      request_needs_changes: "Hồ sơ của bạn cần chỉnh sửa",
+      request_approved: "Hồ sơ của bạn đã được duyệt",
+      request_rejected: "Hồ sơ của bạn bị từ chối",
+      listing_published: "Nhà của bạn đã được đăng tin",
+      handover: "Bạn được bàn giao việc mới",
+      report_new: "Có báo cáo mới",
+      report_resolved: "Báo cáo của bạn đã được xử lý",
+    } satisfies Record<NotificationKind, string>,
   },
   types: {
     apartment: "Căn hộ", house: "Nhà riêng", townhouse: "Nhà phố", villa: "Biệt thự", studio: "Studio", room: "Phòng",
@@ -324,9 +351,34 @@ const en: Messages = {
     hostListings: "My listings",
     hostNew: "Submit a property",
     unread: "conversations with new messages",
+    settings: "Account and picture",
     changePassword: "Change password",
     logout: "Log out",
     hello: (name) => `Hi, ${name}`,
+  },
+  notifications: {
+    open: "Notifications", title: "Notifications", unread: "unread", markAll: "Mark all as read", empty: "No notifications yet", close: "Close notification",
+    kinds: {
+      message: "New message",
+      enquiry_new: "New enquiry",
+      viewing_booked: "A client booked a viewing",
+      viewing_accepted: "The client accepted the new viewing time",
+      viewing_confirmed: "The agent confirmed your viewing",
+      viewing_proposed: "The agent suggested another viewing time",
+      viewing_declined: "The agent declined your viewing",
+      viewing_cancelled: "A viewing was cancelled",
+      request_new: "A new property request is waiting",
+      request_resubmitted: "The host edited and resubmitted a request",
+      request_cancelled: "The host cancelled a request",
+      request_accepted: "An agent took on your request",
+      request_needs_changes: "Your request needs changes",
+      request_approved: "Your request was approved",
+      request_rejected: "Your request was rejected",
+      listing_published: "Your home is now listed",
+      handover: "New work was handed over to you",
+      report_new: "New report",
+      report_resolved: "Your report was resolved",
+    },
   },
   types: {
     apartment: "Apartment", house: "House", townhouse: "Townhouse", villa: "Villa", studio: "Studio", room: "Room",

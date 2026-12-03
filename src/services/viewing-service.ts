@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, gt, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { enquiries, listingImages, listings, propertyRequests, users, viewings, wards } from "@/db/schema";
+import { VIEWING_NOTIFICATION } from "@/domain/notification";
 import type { Actor } from "@/domain/property-request";
 import { canTransitionViewing, isBookable, LIVE_STATUSES, needsReason, toStartsAt, type ViewingAction } from "@/domain/viewing";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
@@ -11,10 +12,11 @@ import { hit, LIMITS } from "@/lib/rate-limit";
 import type { BookViewingInput } from "@/validators/viewing";
 import { postMessage, sideOf, visibleTo } from "./enquiry-message-service";
 import { createEnquiry, handledBy, lockClient, OPEN, type Tx } from "./enquiry-service";
+import { notifyOtherSide } from "./notification-service";
 
 // Viewings (spec §5 "Viewings"). A viewing belongs to an enquiry, so who may see it is decided
 // by the same rule as the conversation: visibleTo(). Every change locks the enquiry row first
-// and writes a message, which is what tells the other side.
+// and writes a message; the other side gets one notification, about the viewing.
 
 const NOT_BOOKABLE = "Giờ này không đặt được. Vui lòng chọn giờ từ 8:00 đến 19:30, trước ít nhất 2 tiếng và trong 14 ngày tới";
 
@@ -53,6 +55,7 @@ export async function bookViewing(actor: Actor, listingId: string, input: BookVi
       enquiryId = await createEnquiry(tx, actor, listingId, { message: text, contactPhone: input.contactPhone });
     }
     await tx.insert(viewings).values({ enquiryId, startsAt });
+    await notifyOtherSide(tx, actor, enquiryId, "viewing_booked");
     return enquiryId;
   });
 }
@@ -118,6 +121,7 @@ export async function changeViewing(
 
     await tx.update(viewings).set({ status: check.to, startsAt, reason }).where(eq(viewings.id, viewingId));
     await postMessage(tx, actor, enquiry.id, enquiry.status, describe(action, startsAt, viewing.startsAt, reason));
+    await notifyOtherSide(tx, actor, enquiry.id, VIEWING_NOTIFICATION[action]);
   });
 }
 
