@@ -118,6 +118,9 @@ export const UsersIcon = ({ className = "h-5 w-5" }: IconProps) => (
 export const FlagIcon = ({ className = "h-5 w-5" }: IconProps) => (
   <svg {...base} className={className}><path d="M5 22V3" /><path d="M5 4c5-3 9 3 14 0v10c-5 3-9-3-14 0" /></svg>
 );
+export const BellIcon = ({ className = "h-5 w-5" }: IconProps) => (
+  <svg {...base} className={className}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+);
 export const ClockIcon = ({ className = "h-5 w-5" }: IconProps) => (
   <svg {...base} className={className}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
 );

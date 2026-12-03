@@ -19,6 +19,8 @@ export const LIMITS = {
   imageUpload: { action: "image-upload", max: 60, windowSec: 60 * 60 }, // subject: user id
   // An open conversation asks about 12 times a minute, more while messages arrive: room for several tabs.
   messagePoll: { action: "message-poll", max: 120, windowSec: 60 }, // subject: user id
+  notificationPoll: { action: "notification-poll", max: 60, windowSec: 60 }, // subject: user id; one tab asks 3 times a minute
+  avatar: { action: "avatar", max: 10, windowSec: 60 * 60 }, // subject: user id
   report: { action: "report", max: 5, windowSec: 60 * 60 }, // subject: user id
 } as const;
 

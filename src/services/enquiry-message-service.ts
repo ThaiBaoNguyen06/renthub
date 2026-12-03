@@ -8,6 +8,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@
 import { formatDateTime } from "@/lib/format";
 import { hit, LIMITS } from "@/lib/rate-limit";
 import { handledBy, type Tx } from "./enquiry-service";
+import { notifyOtherSide } from "./notification-service";
 
 // The conversation on an enquiry (spec §5 "Messages"). Only two people ever get in:
 // the Client who sent it and the Agent who manages the listing. Every query goes through visibleTo().
@@ -58,7 +59,7 @@ export async function getConversation(actor: Actor, enquiryId: string) {
   const [messages, [other]] = await Promise.all([
     db.select(columns).from(enquiryMessages).where(eq(enquiryMessages.enquiryId, enquiryId))
       .orderBy(desc(enquiryMessages.id)).limit(HISTORY_LIMIT),
-    otherId ? db.select({ name: users.name }).from(users).where(eq(users.id, otherId)).limit(1) : [],
+    otherId ? db.select({ name: users.name, avatarPath: users.avatarPath }).from(users).where(eq(users.id, otherId)).limit(1) : [],
   ]);
 
   // The enquiry text opens the conversation; id 0 sorts before every real message.
@@ -66,6 +67,7 @@ export async function getConversation(actor: Actor, enquiryId: string) {
   return {
     ...enquiry,
     otherName: other?.name ?? "Môi giới RentHub",
+    otherAvatar: other?.avatarPath ?? null,
     messages: [first, ...messages.reverse().map((m) => toChatMessage(actor, clientId, m))],
     truncated: messages.length === HISTORY_LIMIT,
   };
@@ -110,6 +112,7 @@ export async function sendMessage(actor: Actor, enquiryId: string, body: string)
     if (!row) throw new NotFoundError("Không tìm thấy cuộc trò chuyện");
 
     const { message, statusChanged } = await postMessage(tx, actor, enquiryId, row.status, body);
+    await notifyOtherSide(tx, actor, enquiryId, "message");
     return { message: toChatMessage(actor, row.clientId, message), statusChanged };
   });
 }

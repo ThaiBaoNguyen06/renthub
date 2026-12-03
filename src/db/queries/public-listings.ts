@@ -2,7 +2,7 @@
 //
 // Privacy: these read ONLY the `listings` table (+ wards, images). The request's private
 // address, host notes and agent notes are never touched here. The one exception is
-// getListingAgent, which follows the request to the managing Agent and returns only their name.
+// getListingAgent, which follows the request to the managing Agent and returns only their name and picture.
 //
 // Caching: every function is "use cache" with tags. Agent actions call updateTag() on
 // publish / archive / edit, so public pages refresh right away (see src/lib/cache-tags.ts).
@@ -244,12 +244,12 @@ export async function getListingBySlug(slug: string): Promise<ListingLookup> {
   };
 }
 
-/** Who manages a published listing (spec §4): name and number of published listings, nothing else. */
+/** Who manages a published listing (spec §4): name, picture and number of published listings, nothing else. */
 export async function getListingAgent(listingId: string) {
   "use cache";
   cacheTag(TAGS.listings);
   cacheLife("hours");
-  const [agent] = await db.select({ id: users.id, name: users.name }).from(listings)
+  const [agent] = await db.select({ id: users.id, name: users.name, avatarPath: users.avatarPath }).from(listings)
     .innerJoin(propertyRequests, eq(propertyRequests.id, listings.propertyRequestId))
     .innerJoin(users, eq(users.id, propertyRequests.assignedAgentId))
     .where(and(eq(listings.id, listingId), published, eq(users.isActive, true)))
@@ -258,7 +258,7 @@ export async function getListingAgent(listingId: string) {
   const [{ n }] = await db.select({ n: count() }).from(listings)
     .innerJoin(propertyRequests, eq(propertyRequests.id, listings.propertyRequestId))
     .where(and(published, eq(propertyRequests.assignedAgentId, agent.id)));
-  return { name: agent.name, listingCount: n };
+  return { name: agent.name, avatarPath: agent.avatarPath, listingCount: n };
 }
 
 // ---------- Build-time / sitemap ----------

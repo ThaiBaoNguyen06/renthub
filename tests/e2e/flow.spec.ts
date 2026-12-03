@@ -3,7 +3,7 @@
 // → creates and publishes a listing → Client finds it and sends an enquiry → Agent handles it.
 import { expect, test } from "@playwright/test";
 import { E2E_TAG } from "./db";
-import { loginAs, makeJpeg, register, uniqueEmail } from "./helpers";
+import { loginAs, makeJpeg, register, settled, uniqueEmail } from "./helpers";
 
 test("spec §6: request → review → listing → enquiry", async ({ browser }) => {
   test.setTimeout(300_000);
@@ -21,6 +21,7 @@ test("spec §6: request → review → listing → enquiry", async ({ browser })
   });
   const host = await loginAs(browser, hostEmail);
   await host.goto("/host/requests/new");
+  await settled(host);
   await host.getByLabel("Loại nhà").selectOption("apartment");
   await host.getByLabel("Phường").selectOption({ index: 1 });
   await host.getByLabel("Tiêu đề").fill(title);
@@ -74,6 +75,7 @@ test("spec §6: request → review → listing → enquiry", async ({ browser })
 
     await agent.locator('input[type="file"]').setInputFiles({ name: "e2e.jpg", mimeType: "image/jpeg", buffer: await makeJpeg(agent) });
     await expect(agent.getByText("Ảnh bìa")).toBeVisible({ timeout: 60_000 });
+    await expect(agent.getByText("Đã đủ thông tin, có thể đăng.")).toBeVisible(); // the photo is saved
 
     await agent.getByRole("button", { name: "Đăng tin" }).click();
     await expect(agent.getByRole("button", { name: "Gỡ tin" })).toBeVisible();

@@ -11,6 +11,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@
 import { hit, LIMITS } from "@/lib/rate-limit";
 import type { ReportInput } from "@/validators/report";
 import { logAdminAction } from "./admin-service";
+import { notify, notifyRole } from "./notification-service";
 
 // Reports (spec §7). Readable by the Client who sent them and by admins, nobody else:
 // a report may be about the Agent of the listing.
@@ -30,17 +31,23 @@ export async function getReportableListing(slug: string) {
 
 export async function createReport(actor: Actor, listingId: string | null, input: ReportInput) {
   assertRole(actor, "client");
+  let title: string | null = null;
   let agentId: string | null = null; // recorded now: a later handover must not point the report at someone else
   if (listingId) {
-    const [listing] = await db.select({ status: listings.status, agentId: propertyRequests.assignedAgentId }).from(listings)
+    const [listing] = await db.select({ status: listings.status, title: listings.title, agentId: propertyRequests.assignedAgentId }).from(listings)
       .innerJoin(propertyRequests, eq(propertyRequests.id, listings.propertyRequestId)).where(eq(listings.id, listingId)).limit(1);
     if (listing?.status !== "published") throw new NotFoundError("Tin đăng này không còn hiển thị");
     agentId = listing.agentId;
+    title = listing.title;
   }
   if (!(await hit(LIMITS.report, actor.id))) {
     throw new ValidationError("Bạn đã gửi quá nhiều báo cáo, vui lòng thử lại sau một giờ");
   }
-  await db.insert(reports).values({ reporterId: actor.id, listingId, agentId, reason: input.reason, message: input.message });
+  await db.transaction(async (tx) => {
+    const [created] = await tx.insert(reports)
+      .values({ reporterId: actor.id, listingId, agentId, reason: input.reason, message: input.message }).returning({ id: reports.id });
+    await notifyRole(tx, "admin", "report_new", created.id, title);
+  });
 }
 
 export async function listMyReports(actor: Actor) {
@@ -120,9 +127,12 @@ export async function countReports(actor: Actor) {
 async function changeReportStatus(actor: Actor, reportId: string, action: ReportAction, outcome?: string) {
   assertRole(actor, "admin");
   const { from, to } = REPORT_TRANSITIONS[action];
-  const updated = await db.update(reports).set({ status: to, outcome })
-    .where(and(eq(reports.id, reportId), eq(reports.status, from))).returning({ id: reports.id });
-  if (updated.length === 0) throw new ConflictError("Báo cáo đã thay đổi, vui lòng tải lại trang");
+  await db.transaction(async (tx) => {
+    const [updated] = await tx.update(reports).set({ status: to, outcome })
+      .where(and(eq(reports.id, reportId), eq(reports.status, from))).returning({ reporterId: reports.reporterId });
+    if (!updated) throw new ConflictError("Báo cáo đã thay đổi, vui lòng tải lại trang");
+    if (to === "resolved") await notify(tx, [updated.reporterId], "report_resolved", reportId, null);
+  });
 }
 
 export const startReport = (actor: Actor, reportId: string) => changeReportStatus(actor, reportId, "start");

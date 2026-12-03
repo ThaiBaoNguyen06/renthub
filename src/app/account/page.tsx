@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
+import { AvatarForm } from "./avatar-form";
 import { UnreadBadge } from "@/components/unread-badge";
 import { requireUser } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/labels";
@@ -32,7 +33,8 @@ async function AccountDetails() {
         <Link href="/account/reports" className="rounded border border-line px-4 py-2 text-sm font-medium hover:bg-slate-50">Báo cáo vấn đề →</Link>
       </div>
     )}
-    <dl className="mt-4 grid max-w-md grid-cols-[8rem_1fr] gap-y-2 text-sm">
+    <AvatarForm name={user.name} path={user.avatarPath} />
+    <dl className="mt-6 grid max-w-md grid-cols-[8rem_1fr] gap-y-2 text-sm">
       <dt className="text-ink-muted">Họ tên</dt>
       <dd>{user.name}</dd>
       <dt className="text-ink-muted">Email</dt>

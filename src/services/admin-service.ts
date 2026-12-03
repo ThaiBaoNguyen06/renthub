@@ -9,6 +9,7 @@ import { foldAccents, OPEN_WORK_STATUSES } from "@/domain/admin";
 import type { CurrentUser, Role } from "@/lib/auth";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import type { CreateAgentInput } from "@/validators/auth";
+import { clearWorkNotifications, notify } from "./notification-service";
 
 // Admin area (spec §9): accounts, handover and history. Reports are in report-service.ts.
 // Admins see how much work an Agent has, never the homes themselves.
@@ -224,6 +225,8 @@ export async function handOverWork(actor: CurrentUser, fromId: string, toId: str
     if (moved.length === 0) throw new ConflictError("Môi giới này không còn việc để bàn giao");
 
     await logAdminAction(tx, actor, { action: "handover", userId: fromId, toUserId: toId, itemCount: moved.length, reason });
+    await clearWorkNotifications(tx, fromId);
+    await notify(tx, [toId], "handover", fromId, `${moved.length} căn`);
     return { moved: moved.length, clashes: clashes.n };
   });
 }

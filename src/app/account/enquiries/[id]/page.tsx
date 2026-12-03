@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { bookViewingAction } from "@/app/viewing-actions";
+import { Avatar } from "@/components/avatar";
 import { ChatThread } from "@/components/chat-thread";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { EnquiryStatusBadge } from "@/components/enquiry-status-badge";
@@ -37,7 +38,8 @@ async function Conversation({ params }: { params: Promise<{ id: string }> }) {
     <div className="mt-4">
       <Link href="/account/enquiries" className="text-sm text-ink-muted hover:text-ink">← Tất cả tin nhắn</Link>
       <div className="mb-4 mt-3 flex items-start justify-between gap-4">
-        <div className="min-w-0">
+        <Avatar name={c.otherName} path={c.otherAvatar} />
+        <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold">{c.otherName}</h2>
           <p className="text-sm text-ink-muted">
             {c.listingStatus === "published" ? (

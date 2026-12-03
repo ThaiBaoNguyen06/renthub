@@ -19,6 +19,7 @@
 | `reports` | Problems a Client reports to the admin |
 | `password_resets` | One-time links for setting a new password |
 | `admin_actions` | What admins did to accounts and listings: who, when, why |
+| `notifications` | What each person is told in the bell and popups |
 | `rate_limits` | Attempt counters for every limit in architecture §5 "Abuse" except enquiries (no relations) |
 
 ```mermaid
@@ -67,6 +68,7 @@ erDiagram
 | `viewing_status` | `pending`, `proposed`, `confirmed`, `declined`, `cancelled` |
 | `report_status` | `new`, `in_progress`, `resolved` |
 | `admin_action` | `create_agent`, `edit_agent`, `lock`, `unlock`, `handover`, `reset_link`, `take_down` |
+| `notification_kind` | `message`, `enquiry_new`, `viewing_booked`, `viewing_accepted`, `viewing_confirmed`, `viewing_proposed`, `viewing_declined`, `viewing_cancelled`, `request_new`, `request_resubmitted`, `request_cancelled`, `request_accepted`, `request_needs_changes`, `request_approved`, `request_rejected`, `listing_published`, `handover`, `report_new`, `report_resolved` |
 
 ## Tables
 
@@ -80,6 +82,7 @@ erDiagram
 | `phone` | varchar(20) | |
 | `password_hash` | text not null | bcrypt |
 | `session_version` | integer not null, default 0 | Copied into the login token. Goes up with every password change and when the account is locked, so older logins stop working |
+| `avatar_path` | text | Profile picture in Storage (spec §11, migration 0018), `avatars/<random uuid>.jpg`. null = none |
 | `role` | `user_role` not null | Self-registration only allows `host` or `client` |
 | `is_active` | boolean not null, default true | False = locked by an admin (spec §9); locked users cannot log in |
 | `created_at`, `updated_at` | timestamptz not null | |
@@ -192,7 +195,7 @@ Publishing requires: `title`, `monthly_price`, `ward_id` filled, and at least on
 | `sort_order` | smallint not null, default 0 | First image is the cover |
 | `created_at` | timestamptz not null | |
 
-**Photo storage:** Supabase Storage bucket `listing-images` (migration `0006`): public read, max 5 MB per file, JPEG/PNG/WebP only, no `storage.objects` policies. The server creates a signed upload URL per file, the browser PUTs the compressed file, then the server checks the file exists before inserting the row. Max 15 photos per listing (checked in the service).
+**Photo storage:** Supabase Storage bucket `listing-images` (migration `0006`): public read, max 5 MB per file, JPEG/PNG/WebP only, no `storage.objects` policies. The server creates a signed upload URL per file, the browser PUTs the compressed file, then the server checks the file exists before inserting the row. Max 15 photos per listing (checked in the service). Profile pictures are in the same bucket under `avatars/`; the server uploads those itself, after checking that they are small JPEGs.
 
 Index: `(listing_id, sort_order)`.
 
@@ -310,6 +313,23 @@ Admin history (spec §9, migration 0015). Rows are only ever inserted, in the sa
 | `created_at` | timestamptz not null | |
 
 Indexes: `(created_at desc)`, `(user_id)`.
+
+### `notifications`
+
+Bell and popups (spec §10, migration 0017). Written in the same transaction as the event.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `user_id` | uuid not null → `users.id` ON DELETE CASCADE | Who is told |
+| `kind` | `notification_kind` not null | Decides the text and the link (`src/domain/notification.ts`) |
+| `target_id` | uuid not null | The enquiry, request or report it is about; for `handover` the previous Agent. No foreign key: it points at different tables, and the page checks access again |
+| `subject` | text | Title of the home at that moment, or the number of homes handed over |
+| `count` | integer not null, default 1 | How many events this row stands for |
+| `read_at` | timestamptz | null = unread |
+| `created_at` | timestamptz not null | Time of the latest event |
+
+Indexes: `(user_id, created_at desc)`; unique `(user_id, kind, target_id)` where `read_at is null`, so a repeated event updates the unread row instead of adding one. Rows older than 90 days are deleted opportunistically.
 
 ### `rate_limits`
 

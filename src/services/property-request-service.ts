@@ -4,6 +4,7 @@ import { db } from "@/db/client";
 import {
   enquiries, listingImages, listings, propertyRequests, propertyRequestStatusHistory, savedListings, users, wards,
 } from "@/db/schema";
+import type { NotificationKind } from "@/domain/notification";
 import {
   canEdit,
   canTransition,
@@ -15,8 +16,15 @@ import {
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { hit, LIMITS } from "@/lib/rate-limit";
 import type { PropertyRequestInput } from "@/validators/property-request";
+import { clearQueueNotifications, notify, notifyRole } from "./notification-service";
 
 const TAKEN_MESSAGE = "Hồ sơ đã được môi giới khác xử lý";
+
+/** Who hears about each step (spec §10): the Host about the Agent's decisions, the assigned Agent about the Host's. */
+const STEP_NOTIFICATION: Record<RequestAction, NotificationKind> = {
+  claim: "request_accepted", request_changes: "request_needs_changes", approve: "request_approved", reject: "request_rejected",
+  resubmit: "request_resubmitted", cancel: "request_cancelled",
+};
 
 const TRANSITION_ERRORS = {
   FORBIDDEN: () => new ForbiddenError(),
@@ -76,6 +84,7 @@ export async function createRequest(actor: Actor, input: PropertyRequestInput) {
       toStatus: "pending",
       actorId: actor.id,
     });
+    await notifyRole(tx, "agent", "request_new", created.id, input.title);
     return created.id;
   });
 }
@@ -125,7 +134,7 @@ async function transition(actor: Actor, requestId: string, action: RequestAction
         ...(action === "resubmit" && { submittedAt: sql`now()` }),
       })
       .where(and(eq(propertyRequests.id, requestId), eq(propertyRequests.status, state.status), who))
-      .returning({ id: propertyRequests.id });
+      .returning({ title: propertyRequests.title });
 
     if (updated.length === 0) {
       throw new ConflictError(takes ? TAKEN_MESSAGE : undefined);
@@ -138,6 +147,10 @@ async function transition(actor: Actor, requestId: string, action: RequestAction
       actorId: actor.id,
       reason: reason?.trim() || null,
     });
+
+    if (state.status === "pending") await clearQueueNotifications(tx, requestId);
+    const to = actor.role === "host" ? state.assignedAgentId : state.hostId;
+    if (to) await notify(tx, [to], STEP_NOTIFICATION[action], requestId, updated[0].title);
   });
 }
 

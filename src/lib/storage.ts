@@ -29,6 +29,12 @@ export async function createSignedUpload(path: string) {
   return { url: data.signedUrl, path: data.path };
 }
 
+/** For small files the server has already checked (profile pictures). */
+export async function uploadFile(path: string, bytes: Uint8Array, contentType: string) {
+  const { error } = await storage().upload(path, bytes, { contentType, cacheControl: "31536000" }); // a new file gets a new path
+  if (error) throw new Error(`Storage: cannot upload (${error.message})`);
+}
+
 /** Does the file exist in the bucket? (The browser says it uploaded; we check.) */
 export async function fileExists(path: string) {
   const { data, error } = await storage().exists(path);

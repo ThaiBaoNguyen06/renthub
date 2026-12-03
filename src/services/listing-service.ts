@@ -13,6 +13,7 @@ import { hit, LIMITS } from "@/lib/rate-limit";
 import { listingSlug } from "@/lib/slug";
 import { createSignedUpload, fileExists, IMAGE_TYPES, MAX_IMAGES_PER_LISTING, removeFiles } from "@/lib/storage";
 import type { ListingInput } from "@/validators/listing";
+import { notify } from "./notification-service";
 
 // The managing Agent of a listing is the Agent assigned to its Property Request.
 // Every query below filters on that, so another Agent's listing is simply "not found".
@@ -147,13 +148,20 @@ export async function changeListingStatus(actor: Actor, listingId: string, actio
     throw new ConflictError("Không thể thực hiện thao tác này ở trạng thái hiện tại");
   }
 
-  const updated = await db
-    .update(listings)
-    .set({ status: check.to, ...(action === "publish" && { publishedAt: sql`now()` }) })
-    .where(and(eq(listings.id, listingId), eq(listings.status, row.status), managedBy(actor)))
-    .returning({ slug: listings.slug });
-  if (updated.length === 0) throw new ConflictError("Tin đăng đã thay đổi, vui lòng tải lại trang");
-  return updated[0].slug;
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(listings)
+      .set({ status: check.to, ...(action === "publish" && { publishedAt: sql`now()` }) })
+      .where(and(eq(listings.id, listingId), eq(listings.status, row.status), managedBy(actor)))
+      .returning({ slug: listings.slug, title: listings.title, requestId: listings.propertyRequestId });
+    if (!updated) throw new ConflictError("Tin đăng đã thay đổi, vui lòng tải lại trang");
+    if (action === "publish") {
+      const [request] = await tx.select({ hostId: propertyRequests.hostId }).from(propertyRequests)
+        .where(eq(propertyRequests.id, updated.requestId));
+      await notify(tx, [request.hostId], "listing_published", updated.requestId, updated.title);
+    }
+    return updated.slug;
+  });
 }
 
 // ---------- Photos (docs/architecture.md §7) ----------

@@ -133,6 +133,8 @@ gantt
 - [x] Commission: entered when claiming a request, "Hoa hồng" page with expected and received totals (spec §3 "Commission", added 2026-12-02; migration 0014)
 - [x] Client reports to the admin, admin report list (spec §7, added 2026-12-02; migration 0010)
 - [x] Admin area: overview, agents, customers, reports with outcome, locking, handover, history (spec §9, added 2026-12-02; migration 0015)
+- [x] Notifications: bell and popups for all roles (spec §10, added 2026-12-04; migration 0017)
+- [x] Profile pictures (spec §11, added 2026-12-04; migration 0018)
 
 **Done when:** the full spec §6 flow works manually.
 

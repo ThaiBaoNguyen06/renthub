@@ -137,7 +137,7 @@ Every enquiry is also a conversation between its Client and the Agent who manage
 - A `closed` enquiry is read-only. The Client can send a new enquiry to continue.
 - If the listing is taken down, an open conversation continues.
 - New messages appear within about 5 seconds while the conversation is open. Unread messages show as a number in the menus and lists.
-- Not included: photos and files, editing or deleting messages, typing indicators, email / Zalo / push notifications, Host–Agent chat.
+- Not included: photos and files, editing or deleting messages, typing indicators, email / Zalo / push notifications (popups on the website: §10), Host–Agent chat.
 
 ### Viewings (added 2026-12-02, confirmed by the project owner)
 
@@ -183,7 +183,7 @@ Statuses: `new → in_progress → resolved`.
 - The Agent managing the listing when the report was sent is recorded with it, and stays recorded after a handover.
 - At most 5 reports per hour per Client.
 - Reporting does not take a listing down by itself. An admin can take the reported listing down from the report, with a reason (§9).
-- Not included: photos, replies inside a report, notifications.
+- Not included: photos, replies inside a report.
 
 ## 8. Passwords (added 2026-12-02, confirmed by the project owner)
 
@@ -211,6 +211,33 @@ The Admin manages Agents and customers (Clients and Hosts) and handles problems.
 - A listing taken down this way is `archived` like any other, so its Agent can reopen it. Lock the Agent to prevent that.
 - **History:** creating or editing an Agent, locking, unlocking, handing over, creating a reset link and taking a listing down are recorded: who, when, about whom, and why. Records cannot be changed.
 - Not included: reading conversations, logging in as someone else, deleting accounts.
+
+## 10. Notifications (added 2026-12-04, confirmed by the project owner)
+
+A logged-in person is told about new things while RentHub is open: a small popup in the corner, and a bell in the header with the unread number and the latest notifications. Clicking either one opens the page it is about.
+
+| Who | When |
+|---|---|
+| **Client** | The Agent writes a message; a viewing is confirmed, moved, declined or cancelled; their report is resolved |
+| **Agent** | A new enquiry or message on a listing they manage; a Client books, accepts or cancels a viewing; a new request is waiting in the queue (all active Agents); a Host resubmits or cancels a request assigned to them; work is handed over to them |
+| **Host** | Their request is accepted, needs changes, is approved or rejected; their listing is published |
+| **Admin** | A new report |
+
+- Everyone only sees their own notifications. The recipient and the text are set by the server.
+- Popups appear within about 20 seconds and disappear by themselves. While the tab is in the background nothing is shown; coming back to it shows what is new.
+- Opening the page a notification is about marks it as read, so there is no popup for the conversation someone is looking at. "Mark all as read" is in the bell.
+- Several unread notifications of the same kind about the same thing (such as messages in one conversation) are one notification with a number.
+- Once a request leaves the queue, the "new request" notification disappears for every Agent.
+- A viewing step also writes a message (§5), but gives one notification, about the viewing.
+- The bell shows the latest 20. Notifications are deleted after 90 days.
+- Not included: notifications while the website is closed (push, email, Zalo), sounds, choosing which ones to get.
+
+## 11. Profile picture (added 2026-12-04, confirmed by the project owner)
+
+- Every logged-in user can upload, replace or remove their own picture on the account page. Without one, the first letter of their given name is shown.
+- The picture is cut to a small square in the browser, which also removes hidden data such as the place it was taken. At most 10 uploads per hour.
+- An Agent's picture is public, next to their name on the listings they manage. In a conversation, the Client and the Agent see each other's. Other pictures are only shown to their owner.
+- Not included: choosing the part to cut, and admins removing someone's picture.
 
 ## Next step
 
